@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Notion TAFINAR v83</title>
+<title>Notion TAFINAR v84</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -153,7 +153,7 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 </div>
 
 <div class="topbar">
-  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v83</span>
+  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v84</span>
   <div id="topbar-user" style="display:flex;align-items:center;gap:8px;font-size:12px"></div>
   <button id="mail-btn" class="btn" onclick="openMailModal()" style="opacity:.4;pointer-events:none;border-color:var(--green);color:var(--green);font-size:12px">
     <i class="ti ti-mail" aria-hidden="true"></i> Mail récap
@@ -352,7 +352,7 @@ function rowToCand(r){
     remarque:r.remarque||'',sourcer:r.sourcer||'',
     statut:r.statut||'',ordre:(r.ordre===null||r.ordre===undefined)?null:Number(r.ordre),
     score:r.score||null,verdict:r.verdict||null,
-    telephone:r.telephone||'',
+    telephone:r.telephone||'',email:r.email||'',
     cvOUrl:r.cv_original_url||null,cvOName:r.cv_original_name||null,
     cvAUrl:r.cv_anonyme_url||null,cvAName:r.cv_anonyme_name||null,
     analyse:r.analyse_cv||null,
@@ -370,6 +370,7 @@ function candToRow(c){
     ordre:(c.ordre===undefined?null:c.ordre),
     score:c.score||null,verdict:c.verdict||null,
     telephone:c.telephone||'',
+    ...(c.email?{email:c.email}:{}),
     cv_original_url:c.cvOUrl||null,cv_original_name:c.cvOName||null,
     cv_anonyme_url:c.cvAUrl||null,cv_anonyme_name:c.cvAName||null,
     analyse_cv:c.analyse||null,
@@ -983,6 +984,7 @@ function openForm(id){
   document.getElementById('mroot').innerHTML=`<div class="overlay" onclick="if(event.target===this)closeM()">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="m-title">${isEdit?'Modifier':'Ajouter'} un profil<button class="m-close" onclick="closeM()">×</button></div>
+    ${isEdit&&fmtCreation(c?.createdAt)?`<div style="font-size:11px;color:#6b7280;margin:-6px 0 10px">Fiche créée le ${esc(fmtCreation(c.createdAt))}</div>`:''}
     <div class="fg">
       <div class="fr"><label class="fl">Nom et prénom *</label><input class="fi" id="f-nom" value="${esc(c?.nom||'')}" oninput="chkDupC();saveDraft()"><div id="dup-c"></div></div>
       <div class="fr"><label class="fl">Trigramme</label><div style="display:flex;gap:6px"><input class="fi" id="f-tri" value="${esc(c?.trigramme||'')}" oninput="saveDraft()" style="flex:1"><button type="button" id="tri-auto" class="btn" style="display:${quadBtnVisible(c?.pretention)?'inline-flex':'none'};white-space:nowrap;font-size:12px" title="Calcule le quadrigramme à partir du nom (1ère et dernière lettre du prénom, puis du nom)" onclick="autoQuad()">✨ Auto-remplir</button></div></div>
@@ -1010,7 +1012,7 @@ function openForm(id){
     </div>
     <div class="fg">
       <div class="fr"><label class="fl">Prétention salariale</label><input class="fi" id="f-pret" value="${esc(c?.pretention||'')}" placeholder="ex: 45k" oninput="saveDraft();updQuadBtn()"></div>
-      <div class="fr"><label class="fl">Type de contrat <span style="text-transform:none;font-size:10px;font-weight:400">(plusieurs choix possibles)</span></label><input type="hidden" id="f-free" value="${esc(fmtContrats(c?.freelance))}"><div class="cchips" id="contrat-chips">${CONTRATS.map(o=>`<button type="button" class="cchip${parseContrats(c?.freelance).includes(o)?' on':''}" data-v="${esc(o)}" onclick="toggleContrat(this)">${esc(o)}</button>`).join('')}</div></div>
+      <div class="fr"><label class="fl">Type de contrat <span style="text-transform:none;font-size:10px;font-weight:400">(plusieurs choix possibles)</span></label><input type="hidden" id="f-free" value="${esc(fmtContrats(c?.freelance))}"><div class="cchips" id="contrat-chips">${contratOptions(c?.freelance).map(o=>`<button type="button" class="cchip${parseContrats(c?.freelance).includes(o)?' on':''}" data-v="${esc(o)}" onclick="toggleContrat(this)">${esc(o)}</button>`).join('')}</div></div>
     </div>
     <div class="fg">
       <div class="fr"><label class="fl">TJM (€ HT / jour)</label><input class="fi" id="f-tjm" value="${esc(c?.tjm||'')}" placeholder="ex: 450" oninput="saveDraft()"></div>
@@ -1023,6 +1025,7 @@ function openForm(id){
       <div id="rem-drop" class="drop-list" style="display:none"></div>
     </div>
     <div class="fr"><label class="fl">Téléphone</label><input class="fi" id="f-tel" value="${esc(c?.telephone||'')}" placeholder="ex: 06 12 34 56 78" oninput="saveDraft()"></div>
+    <div class="fr"><label class="fl">Email</label><input class="fi" id="f-mail" value="${esc(c?.email||'')}" placeholder="ex: prenom.nom@mail.com" autocomplete="off" oninput="saveDraft()"></div>
     ${c?.score?`<div class="fr"><label class="fl">Score analyse</label><div class="card-score ${c.verdict==='Match'?'score-m':c.verdict==='Partiel'?'score-p':'score-n'}" style="display:inline-flex">${c.score}/100 — ${c.verdict}</div></div>`:''}
     <div class="cv-sec">
       <div style="font-size:12px;font-weight:600;margin-bottom:8px">CVs</div>
@@ -1043,6 +1046,7 @@ function openForm(id){
         if(draft.pret)set('f-pret',draft.pret);
         if(draft.rem)set('f-rem',draft.rem);
         if(draft.tel)set('f-tel',draft.tel);
+        if(draft.mail)set('f-mail',draft.mail);
         if(draft.tjm)set('f-tjm',draft.tjm);
         if(draft.pht)set('f-pht',draft.pht);
         if(draft.free!==undefined)setContrats(draft.free);
@@ -1141,6 +1145,7 @@ function captureFormState(){
     sourcer:document.getElementById('f-src')?.value||S.srcr,
     remarque:document.getElementById('f-rem')?.value||'',
     telephone:document.getElementById('f-tel')?.value||'',
+    email:document.getElementById('f-mail')?.value||'',
     tjm:document.getElementById('f-tjm')?.value||'',
     proposeHt:document.getElementById('f-pht')?.value||'',
     mobilite:[...document.querySelectorAll('#mob-tags .tg')].map(el=>el.childNodes[0].textContent.trim()),
@@ -1252,6 +1257,7 @@ async function saveC(id,opt){
     freelance:document.getElementById('f-free')?.value||'',
     sourcer,remarque:rem,
     telephone:(document.getElementById('f-tel')?.value||'').trim(),
+    email:(document.getElementById('f-mail')?.value||'').trim(),
     tjm:(document.getElementById('f-tjm')?.value||'').trim(),
     proposeHt:(document.getElementById('f-pht')?.value||'').trim(),
   };
@@ -1272,7 +1278,7 @@ async function saveC(id,opt){
       const upd={
         nom:fields.nom,trigramme:fields.trigramme,poste_titre:fields.posteTitre,dispo:fields.dispo,
         mobilite:JSON.stringify(mobilite),pretention:fields.pretention,freelance:fields.freelance,
-        remarque:fields.remarque,sourcer,telephone:fields.telephone,tjm:fields.tjm,propose_ht:fields.proposeHt,
+        remarque:fields.remarque,sourcer,telephone:fields.telephone,...((fields.email||old.email)?{email:fields.email}:{}),tjm:fields.tjm,propose_ht:fields.proposeHt,
         cv_original_url:cvFields.cvOUrl,cv_original_name:cvFields.cvOName,
         cv_anonyme_url:cvFields.cvAUrl,cv_anonyme_name:cvFields.cvAName,
       };
@@ -1329,6 +1335,8 @@ function openView(id){
       <div><span style="color:#6b7280">Mobilité :</span> ${esc((c.mobilite||[]).join(', '))||'—'}</div>
       <div><span style="color:#6b7280">Type de contrat :</span> ${esc(fmtContrats(c.freelance))}</div>
       ${c.telephone?`<div><span style="color:#6b7280">Téléphone :</span> <strong>${esc(c.telephone)}</strong></div>`:''}
+      ${c.email?`<div><span style="color:#6b7280">Email :</span> <strong>${esc(c.email)}</strong></div>`:''}
+      ${fmtCreation(c.createdAt)?`<div><span style="color:#6b7280">Fiche créée le :</span> ${esc(fmtCreation(c.createdAt))}</div>`:''}
     </div>
     ${c.score?`<div style="margin-bottom:10px"><span class="card-score ${c.verdict==='Match'?'score-m':c.verdict==='Partiel'?'score-p':'score-n'}" style="font-size:12px">${c.score}/100 — ${esc(c.verdict||'')}</span></div>`:''}
     ${c.remarque?`<div style="font-size:12px;margin-bottom:10px;background:#f9fafb;padding:8px 10px;border-radius:8px"><span style="color:#6b7280">Remarque :</span> ${esc(c.remarque)}</div>`:''}
@@ -1591,7 +1599,7 @@ function reopenCandidatFormWithState(newPosteId,newPosteTitre){
   setTimeout(()=>{
     const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};
     set('f-nom',state.nom);set('f-tri',state.trigramme);set('f-dis',state.dispo);
-    set('f-pret',state.pretention);set('f-rem',state.remarque);set('f-tel',state.telephone||'');set('f-tjm',state.tjm||'');set('f-pht',state.proposeHt||'');
+    set('f-pret',state.pretention);set('f-rem',state.remarque);set('f-tel',state.telephone||'');set('f-mail',state.email||'');set('f-tjm',state.tjm||'');set('f-pht',state.proposeHt||'');
     setContrats(state.freelance);
     const fs=document.getElementById('f-src');if(fs)fs.value=state.sourcer;
     if(state.posteSearch){set('f-ps',state.posteSearch);set('f-pid',state.posteId||'');}
@@ -1768,9 +1776,10 @@ function mapFreelance(val){
     else if(v.includes('cdi'))m='CDI';
     else if(v.includes('cdd'))m='CDD';
     else if(v.includes('portage'))m='Portage';
+    else m='À valider';          // valeur inconnue : on garde l'information
     if(m&&!out.includes(m))out.push(m);
   });
-  return CONTRATS.filter(o=>out.includes(o)).join(', ');
+  return CONTRATS.filter(o=>out.includes(o)).concat(out.filter(o=>!CONTRATS.includes(o))).join(', ');
 }
 
 function mapStatut(raw,sourcer){
@@ -2103,7 +2112,7 @@ function checkPendingImport(){
         const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.value=v;};
         set('f-nom',d.nom);set('f-tri',d.trigramme);
         set('f-pret',d.pretention);set('f-dis',d.dispo);
-        if(d.telephone)set('f-tel',d.telephone);
+        if(d.telephone)set('f-tel',d.telephone);if(d.email)set('f-mail',d.email);
         const who=getWho();
         const fsrc=document.getElementById('f-src');if(fsrc)fsrc.value=who;
         if(d.poste){
@@ -2375,17 +2384,23 @@ function makeQuadN(fullName){
 // ── Type de contrat (v83) : sélection multiple, stockée dans la colonne `freelance` (texte, séparé par des virgules)
 var CONTRATS=['CDI','CDIC','CDD','Freelance OUI','Freelance NON','Portage'];
 function parseContrats(raw){
-  const out=[];
+  const known=[],extra=[];
   String(raw==null?'':raw).split(',').map(x=>x.trim()).filter(Boolean).forEach(v=>{
     const l=v.toLowerCase();
     let m=null;
     if(l==='oui')m='Freelance OUI';          // anciennes valeurs
     else if(l==='non')m='Freelance NON';
-    else if(l==='à valider'||l==='a valider')m=null;
     else m=CONTRATS.find(o=>o.toLowerCase()===l)||null;
-    if(m&&!out.includes(m))out.push(m);
+    if(m){if(!known.includes(m))known.push(m);}
+    else if(!extra.includes(v))extra.push(v);   // valeur inconnue : conservée telle quelle
   });
-  return CONTRATS.filter(o=>out.includes(o));
+  return CONTRATS.filter(o=>known.includes(o)).concat(extra);
+}
+function contratOptions(raw){return CONTRATS.concat(parseContrats(raw).filter(v=>!CONTRATS.includes(v)));}
+function fmtCreation(iso){
+  if(!iso)return'';
+  const d=new Date(iso);if(isNaN(d.getTime()))return'';
+  return d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 }
 function fmtContrats(raw){return parseContrats(raw).join(', ');}
 function setContrats(raw){
@@ -3178,6 +3193,7 @@ function saveDraft(){
       free:document.getElementById('f-free')?.value||'',
       rem:document.getElementById('f-rem')?.value||'',
       tel:document.getElementById('f-tel')?.value||'',
+      mail:document.getElementById('f-mail')?.value||'',
       tjm:document.getElementById('f-tjm')?.value||'',
       pht:document.getElementById('f-pht')?.value||'',
       ts:Date.now()
@@ -3274,7 +3290,7 @@ window.addEventListener('message', function(e){
         set('f-tri',d.trigramme);
         set('f-pret',d.pretention);
         set('f-dis',d.dispo);
-        if(d.telephone)set('f-tel',d.telephone);
+        if(d.telephone)set('f-tel',d.telephone);if(d.email)set('f-mail',d.email);
         const fsrc=document.getElementById('f-src');
         if(fsrc)fsrc.value=getWho();
         if(d.poste){
