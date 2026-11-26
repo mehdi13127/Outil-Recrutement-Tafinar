@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Recrutement TAFINAR v80</title>
+<title>Recrutement TAFINAR v81</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -198,7 +198,7 @@ textarea{resize:vertical;line-height:1.5}
 <div class="wrap">
   <div class="top">
     <div>
-      <h1>Recrutement <span style="font-weight:400;color:var(--ts)">TAFINAR</span> <span style="font-size:11px;color:#9ca3af;font-weight:400">v80</span></h1>
+      <h1>Recrutement <span style="font-weight:400;color:var(--ts)">TAFINAR</span> <span style="font-size:11px;color:#9ca3af;font-weight:400">v81</span></h1>
       <div class="sub">Analyse CV &amp; Anonymisation</div>
     </div>
     <div class="tabs">
@@ -444,18 +444,18 @@ const MODE_INFO = {
 
 const P_BALANCED = `Tu es un recruteur professionnel generaliste.
 Analyse la correspondance entre le poste et le CV. Lis l'integralite du CV.
-Extrais du CV : prenom, nom, telephone. Si absent : null.
+Extrais du CV : prenom, nom, telephone, email. Si absent : null.
 Identifie TOUS les criteres du poste. Attribue un poids : "essentiel","important","secondaire".
 Bareme : essentiel(ok=3,partial=1.5,ko=0) important(ok=2,partial=1,ko=0) secondaire(ok=1,partial=0.5,ko=0)
 Score=(points_obtenus/points_max)*100 arrondi. Un critere secondaire absent seul ne peut pas faire passer le score sous 50.
 Verdict_court: "Match" si score>=75, "Partiel" si >=50, "Non-match" sinon.
 Verdict : 2-4 phrases courtes, UNE idee par phrase.
 UNIQUEMENT JSON valide, sans markdown, sans backtick.
-{"prenom":"Jean","nom":"Dupont","telephone":"06 12 34 56 78","score":82,"verdict_court":"Match","criteres":[{"nom":"Critere","poids":"essentiel","statut":"ok","commentaire":"court"},{"nom":"Critere","poids":"important","statut":"partial","commentaire":"court"},{"nom":"Critere","poids":"secondaire","statut":"ko","commentaire":"Non mentionne"}],"verdict_phrases":["Phrase 1.","Phrase 2."]}`;
+{"prenom":"Jean","nom":"Dupont","telephone":"06 12 34 56 78","email":"jean.dupont@mail.com","score":82,"verdict_court":"Match","criteres":[{"nom":"Critere","poids":"essentiel","statut":"ok","commentaire":"court"},{"nom":"Critere","poids":"important","statut":"partial","commentaire":"court"},{"nom":"Critere","poids":"secondaire","statut":"ko","commentaire":"Non mentionne"}],"verdict_phrases":["Phrase 1.","Phrase 2."]}`;
 
 const P_STRICT = `Tu es un recruteur professionnel exigeant.
 Analyse la correspondance entre le poste et le CV. Lis l'integralite du CV.
-Extrais du CV : prenom, nom, telephone. Si absent : null.
+Extrais du CV : prenom, nom, telephone, email. Si absent : null.
 Identifie TOUS les criteres. Sois rigoureux : implicite ou suppose = non valide.
 Poids : "essentiel","important","secondaire".
 Bareme strict : essentiel(ok=3,partial=0.5,ko=0) important(ok=2,partial=0.5,ko=0) secondaire(ok=1,partial=0.3,ko=0)
@@ -463,18 +463,18 @@ Score=(points_obtenus/points_max)*100 arrondi.
 REGLE ABSOLUE : si un critere essentiel est "ko" alors verdict_court="Non-match".
 Verdict_court: "Match" si score>=80 ET aucun essentiel ko, "Partiel" si >=55, "Non-match" sinon.
 UNIQUEMENT JSON valide, sans markdown, sans backtick.
-{"prenom":"Jean","nom":"Dupont","telephone":"06 12 34 56 78","score":82,"verdict_court":"Match","criteres":[{"nom":"Critere","poids":"essentiel","statut":"ok","commentaire":"court"}],"verdict_phrases":["Phrase 1."]}`;
+{"prenom":"Jean","nom":"Dupont","telephone":"06 12 34 56 78","email":"jean.dupont@mail.com","score":82,"verdict_court":"Match","criteres":[{"nom":"Critere","poids":"essentiel","statut":"ok","commentaire":"court"}],"verdict_phrases":["Phrase 1."]}`;
 
 const P_LENIENT = `Tu es un recruteur oriente potentiel.
 Analyse la correspondance entre le poste et le CV. Lis l'integralite du CV.
-Extrais du CV : prenom, nom, telephone. Si absent : null.
+Extrais du CV : prenom, nom, telephone, email. Si absent : null.
 Identifie TOUS les criteres. Valorise les competences transferables.
 Poids (peu d'essentiels) : "essentiel","important","secondaire".
 Bareme souple : essentiel(ok=3,partial=2.5,ko=0.5) important(ok=2,partial=1.5,ko=0.3) secondaire(ok=1,partial=0.8,ko=0.2)
 Score=(points_obtenus/points_max)*100 arrondi.
 Verdict_court: "Match" si score>=65, "Partiel" si >=40, "Non-match" sinon.
 UNIQUEMENT JSON valide, sans markdown, sans backtick.
-{"prenom":"Jean","nom":"Dupont","telephone":"06 12 34 56 78","score":82,"verdict_court":"Match","criteres":[{"nom":"Critere","poids":"essentiel","statut":"ok","commentaire":"court"}],"verdict_phrases":["Phrase 1."]}`;
+{"prenom":"Jean","nom":"Dupont","telephone":"06 12 34 56 78","email":"jean.dupont@mail.com","score":82,"verdict_court":"Match","criteres":[{"nom":"Critere","poids":"essentiel","statut":"ok","commentaire":"court"}],"verdict_phrases":["Phrase 1."]}`;
 
 const PROMPTS = {balanced:P_BALANCED, strict:P_STRICT, lenient:P_LENIENT};
 
@@ -824,7 +824,7 @@ function renderReport(d,filename,fileObj,idx){
   return '<div class="report">'
     +'<div class="report-header">'
     +'<div class="report-name">'+cname(d)+'</div>'
-    +'<div class="report-meta">'+(d.telephone?'<i class="ti ti-phone" aria-hidden="true" style="font-size:12px;margin-right:3px"></i>'+d.telephone+' &nbsp;&middot;&nbsp; ':'')+'<span style="color:var(--tt)">'+filename+'</span></div>'
+    +'<div class="report-meta">'+(d.telephone?'<i class="ti ti-phone" aria-hidden="true" style="font-size:12px;margin-right:3px"></i>'+d.telephone+' &nbsp;&middot;&nbsp; ':'')+(d.email?'<i class="ti ti-mail" aria-hidden="true" style="font-size:12px;margin-right:3px"></i>'+escH(d.email)+' &nbsp;&middot;&nbsp; ':'')+'<span style="color:var(--tt)">'+filename+'</span></div>'
     +'<div class="score-row">'
     +'<div class="score-big '+sc(d.score)+'"><span class="score-num">'+d.score+'</span><span class="score-den">/100</span></div>'
     +'<div><div class="verdict-line">'+(d.verdict_court==='Match'?'Profil correspondant':d.verdict_court==='Partiel'?'Correspondance partielle':'Profil non retenu')+'</div>'
@@ -833,7 +833,7 @@ function renderReport(d,filename,fileObj,idx){
     +'<button class="status-btn '+STATUS_CLASS[stVal]+'" id="sbtn-'+idx+'" onclick="cycleStatus(\'status_report_'+idx+'\',\'sbtn-'+idx+'\')">'+STATUS_LABELS[stVal]+'</button>'
     +'<button class="anon-btn" onclick="anonFromResult('+idx+')"><i class="ti ti-user-off" aria-hidden="true" style="font-size:11px;margin-right:3px"></i>Anonymiser</button>'
     +'<button class="add-dossier-btn" id="dbtn-'+idx+'" onclick="addToDossier('+idx+',this)"><i class="ti ti-clipboard-plus" aria-hidden="true" style="font-size:11px;margin-right:3px"></i>+ Dossier</button>'
-    +'<button onclick="envoyerProfilNotion(\''+escH(cname(d))+'\',\'\',document.getElementById(\'job-lib\').value||\'\',' +d.score+',\''+d.verdict_court+'\',\'\',\'\',\''+String(d.telephone||'').replace(/['"\\<>&]/g,'')+'\')" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:#0e7c3a;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit"><i class="ti ti-building-community" aria-hidden="true" style="font-size:11px"></i>→ Notion</button>'
+    +'<button onclick="envoyerProfilNotion(\''+escH(cname(d))+'\',\'\',document.getElementById(\'job-lib\').value||\'\',' +d.score+',\''+d.verdict_court+'\',\'\',\'\',\''+String(d.telephone||'').replace(/['"\\<>&]/g,'')+'\',\''+String(d.email||'').replace(/['"\\<>&]/g,'')+'\')" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:#0e7c3a;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit"><i class="ti ti-building-community" aria-hidden="true" style="font-size:11px"></i>→ Notion</button>'
     +'</div></div></div>'
     +'<div class="card" style="padding:0;overflow:hidden"><table class="crit-table"><thead><tr><th>Critere</th><th style="text-align:center">Poids</th><th style="text-align:center">Statut</th><th>Commentaire</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     +'<div class="card"><div class="ptitle" style="margin-bottom:8px"><i class="ti ti-message-dots" aria-hidden="true" style="font-size:12px;vertical-align:-1px;margin-right:4px"></i>Verdict</div><div class="verdict-block">'+vLines+'</div></div>'
@@ -851,7 +851,7 @@ function renderRanking(results){
     const stKey='status_rank_'+r.origIdx;
     const stVal=parseInt(localStorage.getItem(stKey)||'0');
     return '<tr><td style="font-weight:500;color:var(--ts)">'+(i+1)+'</td>'
-      +'<td><div style="font-weight:500">'+cname(d)+'</div><div style="font-size:11px;color:var(--ts)">'+(d.telephone||'—')+'</div></td>'
+      +'<td><div style="font-weight:500">'+cname(d)+'</div><div style="font-size:11px;color:var(--ts)">'+(d.telephone||'—')+'</div>'+(d.email?'<div style="font-size:11px;color:var(--ts)">'+escH(d.email)+'</div>':'')+'</td>'
       +'<td><span class="score-pill" style="'+sp(d.score)+'">'+d.score+'</span></td>'
       +'<td><span class="verdict-badge '+gb(d.verdict_court)+'" style="font-size:11px">'+d.verdict_court+'</span></td>'
       +'<td><button class="status-btn '+STATUS_CLASS[stVal]+'" id="srbtn-'+r.origIdx+'" onclick="cycleStatus(\'status_rank_'+r.origIdx+'\',\'srbtn-'+r.origIdx+'\')" style="font-size:10px;padding:2px 6px">'+STATUS_LABELS[stVal]+'</button></td>'
@@ -1014,7 +1014,7 @@ function saveToHistory(data,filename,poste,mode){
     date:new Date().toLocaleDateString('fr-FR'),
     heure:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),
     poste:poste.slice(0,80),mode:mode,filename:filename,
-    prenom:data.prenom,nom:data.nom,telephone:data.telephone,
+    prenom:data.prenom,nom:data.nom,telephone:data.telephone,email:data.email||undefined,
     score:data.score,verdict_court:data.verdict_court,
     criteres:critSlim,
     verdict_phrases:(data.verdict_phrases||[]).slice(0,3)
@@ -1077,7 +1077,7 @@ async function loadHistFromSB(){
             date:h.date||'',heure:h.heure||'',
             poste:h.poste||'',mode:h.mode||'',
             filename:h.filename||'',prenom:h.prenom||'',
-            nom:h.nom||'',telephone:h.telephone||'',
+            nom:h.nom||'',telephone:h.telephone||'',email:h.email||'',
             score:h.score||null,verdict_court:h.verdict_court||'',
             criteres:(h.criteres||[]).map(c=>({nom:c.nom,poids:c.poids,statut:c.statut})),
             verdict_phrases:(h.verdict_phrases||[]).slice(0,3)
@@ -2064,8 +2064,8 @@ const SB_KEY='sb_publishable_HpXipfY__RmCKOqeGZZMHQ_wJ83l2Yi';
 const sbClient=window.supabase.createClient(SB_URL,SB_KEY);
 
 // Ouvrir Notion TAFINAR avec un profil pré-rempli
-function envoyerProfilNotion(nom,trigramme,poste,score,verdict,dispo,pretention,telephone){
-  const payload={nom:nom||'',trigramme:trigramme||'',poste:poste||'',score:score||'',verdict:verdict||'',dispo:dispo||'',pretention:pretention||'',telephone:telephone||''};
+function envoyerProfilNotion(nom,trigramme,poste,score,verdict,dispo,pretention,telephone,email){
+  const payload={nom:nom||'',trigramme:trigramme||'',poste:poste||'',score:score||'',verdict:verdict||'',dispo:dispo||'',pretention:pretention||'',telephone:telephone||'',email:email||''};
   window.parent.switchToWithData('notion',payload);
 }
 
@@ -2108,6 +2108,7 @@ function envoyerHistVersNotion(idx){
     score:h.score||null,
     verdict:h.verdict_court||'',
     telephone:h.telephone||'',
+    email:h.email||'',
     dispo:'',pretention:'',
     analyse:{
       criteres:h.criteres||[],
@@ -2121,7 +2122,7 @@ function envoyerHistVersNotion(idx){
   };
   window.parent.switchToWithData('notion', payload);
 }
-function addNotionBtnToReport(nom,trigramme,poste,score,verdict,dispo,pretention,telephone){
+function addNotionBtnToReport(nom,trigramme,poste,score,verdict,dispo,pretention,telephone,email){
   return `<button onclick="envoyerProfilNotion('${escH(nom)}','${escH(trigramme)}','${escH(poste)}','${score}','${escH(verdict)}','${escH(dispo)}','${escH(pretention)}','${escH(String(telephone||'').replace(/['"\\]/g,''))}')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;background:#0e7c3a;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;margin-top:8px"><i class="ti ti-plus" aria-hidden="true"></i> Créer profil dans Notion TAFINAR</button>`;
 }
 
