@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Notion TAFINAR v84</title>
+<title>Notion TAFINAR v85</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -56,6 +56,9 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 .drop-zone.drop-end{box-shadow:inset 0 -3px 0 0 #2563eb}
 .card.sel{border-color:var(--green);background:#f0faf4}
 .card-check{position:absolute;top:9px;left:8px;width:13px;height:13px;cursor:pointer;accent-color:var(--green)}
+.card-arch{position:absolute;left:6px;bottom:6px;width:17px;height:17px;border:none;border-radius:4px;background:#800000;color:#fff;font-size:10px;font-weight:800;line-height:17px;padding:0;cursor:pointer;font-family:inherit}
+.card-arch:hover{background:#5c0000}
+.card-date{font-size:10px;color:#9ca3af;margin-top:2px}
 .card-name{font-size:12px;font-weight:500}
 .card-poste{font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card-score{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:1px 6px;border-radius:6px;margin-top:3px}
@@ -153,7 +156,7 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 </div>
 
 <div class="topbar">
-  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v84</span>
+  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v85</span>
   <div id="topbar-user" style="display:flex;align-items:center;gap:8px;font-size:12px"></div>
   <button id="mail-btn" class="btn" onclick="openMailModal()" style="opacity:.4;pointer-events:none;border-color:var(--green);color:var(--green);font-size:12px">
     <i class="ti ti-mail" aria-hidden="true"></i> Mail récap
@@ -499,8 +502,9 @@ async function removeCvFiles(urls){
   if(paths.length)try{await sb.storage.from(CV_BUCKET).remove(paths);}catch(e){console.warn('remove cv',e);}
 }
 
+function navSave(){try{sessionStorage.setItem('tn_nav',JSON.stringify({who:getMe(),tab:S.tab,srcr:S.srcr}));}catch(e){}}
 function showTab(t){
-  S.tab=t;
+  S.tab=t;navSave();
   const order=['s','p','po','su','cfg','trash'];
   document.querySelectorAll('.nav .tab').forEach((el,i)=>el.classList.toggle('active',order[i]===t));
   render();
@@ -565,9 +569,11 @@ function rSrc(){
           const cvTag=(c.cvOUrl||c.cvAUrl)?`<span title="CV joint" style="font-size:10px;color:#166534;margin-left:4px"><i class="ti ti-paperclip" aria-hidden="true"></i></span>`:'';
           return`<div class="card${isSel?' sel':''}${ed?'':' readonly'}" style="position:relative" ${ed?'draggable="true"':''} data-id="${c.id}" onclick="${ed?`openForm('${c.id}')`:`openView('${c.id}')`}" ondragstart="dst(event,'${c.id}')" ondragend="den()">
             <input type="checkbox" class="card-check" ${isSel?'checked':''} onclick="toggleSel('${c.id}',event)" ondragstart="event.stopPropagation()">
+            ${ed&&archShow(c)?`<button class="card-arch" onclick="event.stopPropagation();archCand('${c.id}')" ondragstart="event.stopPropagation()" title="Envoyer dans Archiver">A</button>`:''}
             <div class="card-name">${esc(c.nom)}${c.trigramme?`<span class="qtag">${esc(c.trigramme)}</span>`:''}${cvTag}</div>
             <div class="card-poste">${p?esc(p.titre):c.posteTitre?esc(c.posteTitre):'—'}</div>
             ${scoreBadge}
+            ${fmtCreation(c.createdAt)?`<div class="card-date">Ajouté le ${esc(fmtCreation(c.createdAt).split(' à ')[0])}</div>`:''}
             ${ed?`<div style="position:absolute;top:4px;right:4px;display:flex;flex-direction:column;align-items:center;gap:2px">
               <button onclick="event.stopPropagation();delCand('${c.id}')" style="background:none;border:none;cursor:pointer;font-size:13px;color:#d1d5db;padding:0;line-height:1;font-weight:300" title="Supprimer">×</button>
               <button onclick="event.stopPropagation();moveTop('${c.id}')" style="background:none;border:none;cursor:pointer;font-size:11px;color:#9ca3af;padding:0;line-height:1;font-weight:700" title="Tout en haut de la colonne">⤒</button>
@@ -833,6 +839,7 @@ function openMailModal(){
       <button class="btn btn-p" onclick="dlTousCVs()"><i class="ti ti-download" aria-hidden="true"></i> Télécharger les CVs</button>
       <button class="btn btn-p" onclick="mailEml(this)" title="Télécharge un brouillon que tu ouvres dans Outlook : mise en forme conservée">📨 Brouillon Outlook (.eml)</button>
       <button class="btn" onclick="suAddFromMail()" title="Enregistre ces envois dans l'onglet Suivi">+ Ajouter au suivi</button>
+      <button class="btn" style="background:#800000;color:#fff;border-color:#800000" onclick="archMailProfiles()" title="Envoie ces profils tout en haut de la colonne Archiver"><i class="ti ti-archive" aria-hidden="true"></i> 📦 Archiver ces profils</button>
       <button class="btn btn-g" id="mail-copy-btn" onclick="copyMailFormatted()"><i class="ti ti-copy" aria-hidden="true"></i> Copier → Outlook</button>
     </div>
   </div></div>`;
@@ -1244,6 +1251,39 @@ async function saveC(id,opt){
     }
   }
 
+  // ── Profil déjà ajouté par quelqu'un ? (nouveau profil seulement) ──
+  if(!id){
+    const fd={nom,email:(document.getElementById('f-mail')?.value||'').trim(),telephone:(document.getElementById('f-tel')?.value||'').trim()};
+    const dups=findCandDoublons(fd,null);
+    if(dups.length){
+      const ex=dups[0].c;
+      const srcTarget=isAdmin()?(document.getElementById('f-src')?.value||getMe()):getMe();
+      const pEx=gp(ex.posteId);
+      const sv=S.suivi.filter(s=>s.candId===ex.id);
+      const svTxt=sv.length?`<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:12px;color:#991b1b">⚠️ Déjà envoyé à un client : ${sv.slice(0,3).map(s=>esc((s.client||'client ?')+(s.posteTitre?' — '+s.posteTitre:''))).join(' · ')}${sv.length>3?' …':''}</div>`:'';
+      const canCopy=ex.sourcer!==srcTarget;
+      const btns=[{label:'Annuler',style:BTN_GREY,value:'cancel'},{label:'Ajouter quand même',style:BTN_GREY,value:'add'}];
+      if(canCopy)btns.push({label:'📋 Copier la fiche chez moi',style:BTN_GREEN,value:'copy'});
+      const ch=await popupChoice(`<div style="font-size:15px;font-weight:700;color:#92400e;margin-bottom:8px">👥 Ce profil existe déjà</div>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;font-size:13px;color:#374151;line-height:1.6">
+          <strong style="color:#111">${esc(ex.nom)}</strong>${ex.trigramme?` <span style="font-size:11px;color:#6b7280">${esc(ex.trigramme)}</span>`:''} <span style="font-size:11px;color:#6b7280">(${dups[0].sc}% — ${esc(dups[0].why)})</span><br>
+          Ajouté par <strong>${esc(ex.sourcer)}</strong>${fmtCreation(ex.createdAt)?' le '+esc(fmtCreation(ex.createdAt).split(' à ')[0]):''}<br>
+          Colonne : ${esc(ex.statut||'—')} · Poste : ${pEx?esc(pEx.titre):esc(ex.posteTitre||'—')}${dups.length>1?`<br><span style="font-size:11px;color:#6b7280">+ ${dups.length-1} autre(s) fiche(s) proche(s)</span>`:''}
+        </div>${svTxt}
+        <div style="font-size:12px;color:#374151;margin-top:10px">${canCopy?'Tu peux recopier sa fiche complète (prétention, dispo, TJM, CV, analyse…) dans ton Kanban.':'Cette fiche est déjà dans ton Kanban.'}</div>`,btns);
+      if(ch!=='add'&&ch!=='copy')return;
+      if(ch==='copy'){
+        _saving=true;
+        try{
+          await copyCandToMe(ex,srcTarget);
+          saveLocal();clearDraft();_saving=false;closeM();
+          showToast('Fiche copiée dans ton Kanban','ok');
+        }catch(e){_saving=false;console.error('copyCand',e);showToast('Copie impossible ('+(e&&e.message?e.message:'erreur')+')','warn');}
+        return;
+      }
+    }
+  }
+
   // ── Enregistrement du profil ──
   const rem=(document.getElementById('f-rem')?.value||'').trim();
   const mobilite=[...document.querySelectorAll('#mob-tags .tg')].map(el=>el.childNodes[0].textContent.trim());
@@ -1511,6 +1551,85 @@ async function moveCard(id,dir){
   try{await persistOrder(changed);}catch(e){fail(e,'Déplacement non enregistré');}
 }
 
+// ── ARCHIVER ──
+function archName(src){return (S.statuts[src]||[]).find(s=>/archiv/i.test(s))||null;}
+function archShow(c){const an=archName(c.sourcer);return !!an&&c.statut!==an;}
+async function archBatch(ids){
+  const changed=new Set();let n=0,skipped=0;
+  ids.forEach(id=>{
+    const c=S.candidates.find(x=>x.id===id);
+    if(!c||!canEditC(c.sourcer)||!archShow(c)){skipped++;return;}
+    const an=archName(c.sourcer),idx=S.statuts[c.sourcer].indexOf(an);
+    const dest=colCards(c.sourcer,idx).filter(x=>x.id!==c.id);
+    dest.unshift(c);c.statut=an;
+    normalizeCol(dest).forEach(x=>changed.add(x));changed.add(c);n++;
+  });
+  if(!n)return{n:0,skipped};
+  render();
+  try{await Promise.all([...changed].map(x=>dbUpd(x.id,{statut:x.statut,ordre:x.ordre})));}
+  catch(e){fail(e,'Archivage non enregistré');}
+  return{n,skipped};
+}
+async function archCand(id){
+  const r=await archBatch([id]);
+  if(r.n)showToast('Profil envoyé dans Archiver','ok');
+}
+async function archMailProfiles(){
+  const ids=[...S.sel];
+  const ok=ids.filter(id=>{const c=S.candidates.find(x=>x.id===id);return c&&canEditC(c.sourcer)&&archShow(c);});
+  if(!ok.length){showToast('Aucun profil à archiver (déjà archivés ou non modifiables)','warn');return;}
+  const rep2=await popupChoice(`<div style="font-size:15px;font-weight:700;color:#111;margin-bottom:8px">📦 Archiver ces profils ?</div>
+    <div style="font-size:13px;color:#374151;line-height:1.5">${ok.length} profil(s) vont partir tout en haut de la colonne Archiver.${ids.length>ok.length?`<br><span style="color:#92400e">${ids.length-ok.length} profil(s) ignoré(s) (déjà archivés ou à un autre sourceur).</span>`:''}</div>`,
+    [{label:'Annuler',style:BTN_GREY,value:'no'},{label:'📦 Archiver',style:'padding:8px 16px;background:#800000;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit',value:'yes'}]);
+  if(rep2!=='yes')return;
+  S.sel=new Set();
+  document.getElementById('mroot').innerHTML='';
+  const r=await archBatch(ok);
+  showToast(r.n+' profil(s) archivé(s)','ok');
+  updateMailBtn();
+}
+
+// ── PROFIL DÉJÀ EXISTANT ──
+function nmTokens(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’\-]/g,' ').replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean);}
+function lev1(a,b){
+  if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;
+  let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;
+  if(a.length===b.length)return a.slice(i+1)===b.slice(i+1);
+  if(a.length>b.length)return a.slice(i+1)===b.slice(i);
+  return a.slice(i)===b.slice(i+1);
+}
+function nmScore(a,b){
+  const ta=nmTokens(a),tb=nmTokens(b);if(!ta.length||!tb.length)return 0;
+  const used=new Set();let m=0;
+  ta.forEach(x=>{const j=tb.findIndex((y,k)=>!used.has(k)&&(x===y||(x.length>=5&&y.length>=5&&lev1(x,y))));if(j>=0){used.add(j);m++;}});
+  return Math.round(100*m/Math.max(ta.length,tb.length));
+}
+function telKey(s){const t=String(s||'').replace(/\D/g,'');return t.length>=9?t.slice(-9):'';}
+function findCandDoublons(f,excludeId){
+  const out=[];
+  S.candidates.forEach(c=>{
+    if(c.id===excludeId)return;
+    let sc=nmScore(f.nom,c.nom),why='nom';
+    if(f.email&&c.email&&f.email.toLowerCase()===String(c.email).toLowerCase()){sc=100;why='email';}
+    else if(telKey(f.telephone)&&telKey(f.telephone)===telKey(c.telephone)){sc=100;why='téléphone';}
+    if(sc>=80)out.push({c,sc,why});
+  });
+  return out.sort((a,b)=>b.sc-a.sc);
+}
+async function copyCandToMe(ex,srcTarget){
+  const sts=S.statuts[srcTarget]||[...DEFAULT_STATUTS];
+  const dj=new Date().toLocaleDateString('fr-FR');
+  const cp=Object.assign({},ex,{
+    id:uid(),sourcer:srcTarget,statut:sts[0],ordre:null,createdAt:new Date().toISOString(),deletedAt:null,
+    mobilite:(ex.mobilite||[]).slice(),
+    remarque:'[Copiée de '+ex.sourcer+' le '+dj+']'+(ex.remarque?'\n'+ex.remarque:'')
+  });
+  const{error}=await sb.from('candidats').insert(candToRow(cp));
+  if(error)throw error;
+  S.candidates.push(cp);
+  return cp;
+}
+
 async function moveTop(id){
   const c=S.candidates.find(x=>x.id===id);if(!c||!canEditC(c.sourcer))return;
   const col=colCards(c.sourcer,colIdxOf(c));
@@ -1614,7 +1733,7 @@ function reopenCandidatFormWithState(newPosteId,newPosteTitre){
 // ═══════════════════════════════════════
 // SOURCEURS + STATUTS (enregistrés dans la base : identiques sur tous les PC)
 // ═══════════════════════════════════════
-function setSrc(s){S.srcr=s;render();}
+function setSrc(s){S.srcr=s;navSave();render();}
 async function addStatutTo(s,name){
   name=(name||'').trim();if(!name)return;
   if(!S.statuts[s])S.statuts[s]=[];
@@ -3153,6 +3272,14 @@ async function init(){
   const session=getSession();
   if(!session){try{await fetchKanban();}catch(e){}showLogin();return;}
   S.srcr=session.name;
+  try{
+    const nv=JSON.parse(sessionStorage.getItem('tn_nav')||'{}');
+    if(nv&&nv.who===session.name){
+      const order=['s','p','po','su','cfg','trash'];
+      if(order.includes(nv.tab)){S.tab=nv.tab;document.querySelectorAll('.nav .tab').forEach((el,i)=>el.classList.toggle('active',order[i]===nv.tab));}
+      if(S.sourceurs.includes(nv.srcr))S.srcr=nv.srcr;
+    }
+  }catch(e){}
   renderTopbarUser();
   render();
   showLoader(true);
