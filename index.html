@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TAFINAR v82 — Espace de travail</title>
+<title>TAFINAR v83 — Espace de travail</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -122,6 +122,7 @@ function switchToWithData(app, payload) {
   const frames = {rec:'frame-rec', notion:'frame-notion', news:'frame-news'};
   const btns   = {rec:'btn-rec',   notion:'btn-notion',   news:'btn-news'};
   current = app;
+  try { sessionStorage.setItem('tafinar_app', app); } catch(e) {}
   Object.keys(frames).forEach(function(k){
     const f = document.getElementById(frames[k]);
     const b = document.getElementById(btns[k]);
@@ -140,6 +141,10 @@ function switchToWithData(app, payload) {
     try { document.getElementById('frame-news').contentWindow.postMessage({type:'tn_news_show'}, '*'); } catch(e) {}
   }
 }
+try {
+  var _saved = sessionStorage.getItem('tafinar_app');
+  if (_saved && _saved !== 'rec' && ['notion','news'].indexOf(_saved) >= 0) switchTo(_saved);
+} catch(e) {}
 </script>
 </body>
 </html>
