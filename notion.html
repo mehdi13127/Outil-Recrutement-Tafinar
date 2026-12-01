@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Notion TAFINAR v86</title>
+<title>Notion TAFINAR v89</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -56,10 +56,14 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 .drop-zone.drop-end{box-shadow:inset 0 -3px 0 0 #2563eb}
 .card.sel{border-color:var(--green);background:#f0faf4}
 .card-check{position:absolute;top:9px;left:8px;width:13px;height:13px;cursor:pointer;accent-color:var(--green)}
-.card-arch{position:absolute;left:6px;bottom:6px;width:17px;height:17px;border:none;border-radius:4px;background:#800000;color:#fff;font-size:10px;font-weight:800;line-height:17px;padding:0;cursor:pointer;font-family:inherit}
+.card-arch{position:absolute;left:4px;bottom:5px;width:22px;height:22px;border:none;border-radius:5px;background:#800000;color:#fff;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cb-grid{position:absolute;bottom:5px;right:6px;display:flex;gap:6px}
+.cb{width:22px;height:22px;border:none;border-radius:5px;background:#f3f4f6;color:#4b5563;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.cb:hover{background:#e0e7ff;color:#0d3b6e}
+.cb.cb-x:hover{background:#fee2e2;color:#dc2626}
+.cb svg,.card-arch svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .card-arch:hover{background:#5c0000}
-.card-fg{position:absolute;left:28px;bottom:6px;height:17px;border:none;border-radius:4px;background:#0348ac;color:#fff;font-size:9px;font-weight:800;line-height:17px;padding:0 5px;cursor:pointer;font-family:inherit}
-.card-fg:hover{background:#02337a}
+.card .card-name .qtag{display:table;margin:3px 0 0 0;vertical-align:baseline}
 .card-date{font-size:10px;color:#9ca3af;margin-top:2px}
 .card-name{font-size:12px;font-weight:500}
 .card-poste{font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -158,7 +162,7 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 </div>
 
 <div class="topbar">
-  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v86</span>
+  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v89</span>
   <div id="topbar-user" style="display:flex;align-items:center;gap:8px;font-size:12px"></div>
   <button id="mail-btn" class="btn" onclick="openMailModal()" style="opacity:.4;pointer-events:none;border-color:var(--green);color:var(--green);font-size:12px">
     <i class="ti ti-mail" aria-hidden="true"></i> Mail récap
@@ -569,19 +573,18 @@ function rSrc(){
           const p=gp(c.posteId);const isSel=S.sel.has(c.id);const ed=canEditC(c.sourcer);
           const scoreBadge=c.score?`<div class="card-score ${c.verdict==='Match'?'score-m':c.verdict==='Partiel'?'score-p':'score-n'}">${c.score}/100 ${esc(c.verdict||'')}</div>`:'';
           const cvTag=(c.cvOUrl||c.cvAUrl)?`<span title="CV joint" style="font-size:10px;color:#166534;margin-left:4px"><i class="ti ti-paperclip" aria-hidden="true"></i></span>`:'';
-          return`<div class="card${isSel?' sel':''}${ed?'':' readonly'}" style="position:relative" ${ed?'draggable="true"':''} data-id="${c.id}" onclick="${ed?`openForm('${c.id}')`:`openView('${c.id}')`}" ondragstart="dst(event,'${c.id}')" ondragend="den()">
+          return`<div class="card${isSel?' sel':''}${ed?'':' readonly'}" style="position:relative;padding-right:10px;padding-bottom:36px" ${ed?'draggable="true"':''} data-id="${c.id}" onclick="${ed?`openForm('${c.id}')`:`openView('${c.id}')`}" ondragstart="dst(event,'${c.id}')" ondragend="den()">
             <input type="checkbox" class="card-check" ${isSel?'checked':''} onclick="toggleSel('${c.id}',event)" ondragstart="event.stopPropagation()">
-            ${ed?`<button class="card-fg" onclick="event.stopPropagation();openFG('${c.id}')" ondragstart="event.stopPropagation()" title="Préparer la soumission Fieldglass">FG</button>`:''}
-            ${ed&&archShow(c)?`<button class="card-arch" onclick="event.stopPropagation();archCand('${c.id}')" ondragstart="event.stopPropagation()" title="Envoyer dans Archiver">A</button>`:''}
+            ${ed&&archShow(c)?`<button class="card-arch" onclick="event.stopPropagation();archCand('${c.id}')" ondragstart="event.stopPropagation()" title="Envoyer dans Archiver"><svg viewBox="0 0 24 24"><path d="M3 5h18v4H3zM5 9v10h14V9M10 13h4"/></svg></button>`:''}
             <div class="card-name">${esc(c.nom)}${c.trigramme?`<span class="qtag">${esc(c.trigramme)}</span>`:''}${cvTag}</div>
             <div class="card-poste">${p?esc(p.titre):c.posteTitre?esc(c.posteTitre):'—'}</div>
             ${scoreBadge}
-            ${fmtCreation(c.createdAt)?`<div class="card-date">Ajouté le ${esc(fmtCreation(c.createdAt).split(' à ')[0])}</div>`:''}
-            ${ed?`<div style="position:absolute;top:4px;right:4px;display:flex;flex-direction:column;align-items:center;gap:2px">
-              <button onclick="event.stopPropagation();delCand('${c.id}')" style="background:none;border:none;cursor:pointer;font-size:13px;color:#d1d5db;padding:0;line-height:1;font-weight:300" title="Supprimer">×</button>
-              <button onclick="event.stopPropagation();moveTop('${c.id}')" style="background:none;border:none;cursor:pointer;font-size:11px;color:#9ca3af;padding:0;line-height:1;font-weight:700" title="Tout en haut de la colonne">⤒</button>
-              <button onclick="event.stopPropagation();moveCard('${c.id}','up')" style="background:none;border:none;cursor:pointer;font-size:10px;color:#d1d5db;padding:0;line-height:1" title="Monter">▲</button>
-              <button onclick="event.stopPropagation();moveCard('${c.id}','down')" style="background:none;border:none;cursor:pointer;font-size:10px;color:#d1d5db;padding:0;line-height:1" title="Descendre">▼</button>
+            ${fmtCreation(c.createdAt)?`<div class="card-date" title="Fiche ajoutée le ${esc(fmtCreation(c.createdAt))}">${esc(fmtCreation(c.createdAt).split(' à ')[0])}</div>`:''}
+            ${ed?`<div class="cb-grid">
+              <button class="cb" onclick="event.stopPropagation();moveTop('${c.id}')" ondragstart="event.stopPropagation()" title="Tout en haut de la colonne"><svg viewBox="0 0 24 24"><path d="M5 4h14M12 20V9M7 13l5-5 5 5"/></svg></button>
+              <button class="cb" onclick="event.stopPropagation();moveCard('${c.id}','up')" ondragstart="event.stopPropagation()" title="Monter"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+              <button class="cb" onclick="event.stopPropagation();moveCard('${c.id}','down')" ondragstart="event.stopPropagation()" title="Descendre"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+              <button class="cb cb-x" onclick="event.stopPropagation();delCand('${c.id}')" ondragstart="event.stopPropagation()" title="Supprimer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             </div>`:''}
           </div>`;
         }).join('')}
