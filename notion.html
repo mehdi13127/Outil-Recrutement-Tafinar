@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Notion TAFINAR v85</title>
+<title>Notion TAFINAR v86</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -58,6 +58,8 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 .card-check{position:absolute;top:9px;left:8px;width:13px;height:13px;cursor:pointer;accent-color:var(--green)}
 .card-arch{position:absolute;left:6px;bottom:6px;width:17px;height:17px;border:none;border-radius:4px;background:#800000;color:#fff;font-size:10px;font-weight:800;line-height:17px;padding:0;cursor:pointer;font-family:inherit}
 .card-arch:hover{background:#5c0000}
+.card-fg{position:absolute;left:28px;bottom:6px;height:17px;border:none;border-radius:4px;background:#0348ac;color:#fff;font-size:9px;font-weight:800;line-height:17px;padding:0 5px;cursor:pointer;font-family:inherit}
+.card-fg:hover{background:#02337a}
 .card-date{font-size:10px;color:#9ca3af;margin-top:2px}
 .card-name{font-size:12px;font-weight:500}
 .card-poste{font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -156,7 +158,7 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 </div>
 
 <div class="topbar">
-  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v85</span>
+  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v86</span>
   <div id="topbar-user" style="display:flex;align-items:center;gap:8px;font-size:12px"></div>
   <button id="mail-btn" class="btn" onclick="openMailModal()" style="opacity:.4;pointer-events:none;border-color:var(--green);color:var(--green);font-size:12px">
     <i class="ti ti-mail" aria-hidden="true"></i> Mail récap
@@ -569,6 +571,7 @@ function rSrc(){
           const cvTag=(c.cvOUrl||c.cvAUrl)?`<span title="CV joint" style="font-size:10px;color:#166534;margin-left:4px"><i class="ti ti-paperclip" aria-hidden="true"></i></span>`:'';
           return`<div class="card${isSel?' sel':''}${ed?'':' readonly'}" style="position:relative" ${ed?'draggable="true"':''} data-id="${c.id}" onclick="${ed?`openForm('${c.id}')`:`openView('${c.id}')`}" ondragstart="dst(event,'${c.id}')" ondragend="den()">
             <input type="checkbox" class="card-check" ${isSel?'checked':''} onclick="toggleSel('${c.id}',event)" ondragstart="event.stopPropagation()">
+            ${ed?`<button class="card-fg" onclick="event.stopPropagation();openFG('${c.id}')" ondragstart="event.stopPropagation()" title="Préparer la soumission Fieldglass">FG</button>`:''}
             ${ed&&archShow(c)?`<button class="card-arch" onclick="event.stopPropagation();archCand('${c.id}')" ondragstart="event.stopPropagation()" title="Envoyer dans Archiver">A</button>`:''}
             <div class="card-name">${esc(c.nom)}${c.trigramme?`<span class="qtag">${esc(c.trigramme)}</span>`:''}${cvTag}</div>
             <div class="card-poste">${p?esc(p.titre):c.posteTitre?esc(c.posteTitre):'—'}</div>
@@ -1039,7 +1042,7 @@ function openForm(id){
       <div class="cv-row"><span class="cv-lbl">CV original</span><label class="cv-up${eCV.o?' has':''}"><i class="ti ti-upload" aria-hidden="true"></i><span id="cvol">${eCV.o?esc(eCV.o.name):'Choisir fichier'}</span><input type="file" accept=".pdf,.doc,.docx" style="display:none" onchange="fCvUp('o',this)"></label><div id="cvo-act" style="display:${eCV.o?'flex':'none'};gap:4px"><button type="button" class="btn" style="font-size:11px;padding:2px 6px" onclick="fCvDl('o')"><i class="ti ti-download" aria-hidden="true"></i></button><button type="button" class="btn btn-r" style="font-size:11px;padding:2px 6px" onclick="fCvRm('o')"><i class="ti ti-trash" aria-hidden="true"></i></button></div></div>
       <div class="cv-row"><span class="cv-lbl">CV anonyme</span><label class="cv-up${eCV.a?' has':''}"><i class="ti ti-upload" aria-hidden="true"></i><span id="cval">${eCV.a?esc(eCV.a.name):'Choisir fichier'}</span><input type="file" accept=".pdf,.doc,.docx" style="display:none" onchange="fCvUp('a',this)"></label><div id="cva-act" style="display:${eCV.a?'flex':'none'};gap:4px"><button type="button" class="btn" style="font-size:11px;padding:2px 6px" onclick="fCvDl('a')"><i class="ti ti-download" aria-hidden="true"></i></button><button type="button" class="btn btn-r" style="font-size:11px;padding:2px 6px" onclick="fCvRm('a')"><i class="ti ti-trash" aria-hidden="true"></i></button></div></div>
     </div>
-    <div class="m-actions" style="flex-wrap:wrap"><div style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="background:#eef3fe;color:#0348ac;border-color:#cfdcf6;font-weight:600" title="Enregistre le profil puis l'ajoute à la newsletter" onclick="saveC('${c?.id||''}',{news:true})">📬 Envoyer à la newsletter</button><button class="btn" style="background:#fff7ed;color:#9a3412;border-color:#fed7aa;font-weight:600" title="Ajoute ce profil à l'onglet Suivi (sans renvoyer de mail)" onclick="ficheToSuivi('${c?.id||''}')">📤 Ajouter au suivi</button><button class="btn" style="background:#f0faf4;color:#166534;border-color:#bbf7d0;font-weight:600" title="Ouvre le CV anonyme dans un nouvel onglet" onclick="ficheAnon('${c?.id||''}')">🕶 Générer le CV anonyme</button>${(c&&S.anon&&S.anon.has(c.id))?`<button class="btn" style="background:#fff;color:#166534;border-color:#bbf7d0;font-weight:600" title="Rouvre le CV anonyme enregistré (modifiable, puis Imprimer en PDF)" onclick="ficheOpenAnon('${c.id}')">📄 Rouvrir le CV anonyme</button>`:''}</div><button class="btn" onclick="closeM()">Annuler</button><button class="btn btn-p" onclick="saveC('${c?.id||''}')">Enregistrer</button></div>
+    <div class="m-actions" style="flex-wrap:wrap"><div style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="background:#eef3fe;color:#0348ac;border-color:#cfdcf6;font-weight:600" title="Enregistre le profil puis l'ajoute à la newsletter" onclick="saveC('${c?.id||''}',{news:true})">📬 Envoyer à la newsletter</button><button class="btn" style="background:#fff7ed;color:#9a3412;border-color:#fed7aa;font-weight:600" title="Ajoute ce profil à l'onglet Suivi (sans renvoyer de mail)" onclick="ficheToSuivi('${c?.id||''}')">📤 Ajouter au suivi</button>${c?`<button class="btn" style="background:#eef3fe;color:#0348ac;border-color:#cfdcf6;font-weight:600" title="Valeurs prêtes pour le formulaire Fieldglass (Capgemini)" onclick="openFG('${c.id}')">🧾 Fieldglass</button>`:''}<button class="btn" style="background:#f0faf4;color:#166534;border-color:#bbf7d0;font-weight:600" title="Ouvre le CV anonyme dans un nouvel onglet" onclick="ficheAnon('${c?.id||''}')">🕶 Générer le CV anonyme</button>${(c&&S.anon&&S.anon.has(c.id))?`<button class="btn" style="background:#fff;color:#166534;border-color:#bbf7d0;font-weight:600" title="Rouvre le CV anonyme enregistré (modifiable, puis Imprimer en PDF)" onclick="ficheOpenAnon('${c.id}')">📄 Rouvrir le CV anonyme</button>`:''}</div><button class="btn" onclick="closeM()">Annuler</button><button class="btn btn-p" onclick="saveC('${c?.id||''}')">Enregistrer</button></div>
   </div></div>`;
   // Restore draft for new candidates
   if(!isEdit){
@@ -1549,6 +1552,107 @@ async function moveCard(id,dir){
   [col[i],col[j]].forEach(x=>{if(!changed.includes(x))changed.push(x);});
   render();
   try{await persistOrder(changed);}catch(e){fail(e,'Déplacement non enregistré');}
+}
+
+// ── FIELDGLASS (Capgemini) ──
+const FG_DROP={exCap:'No',rightToWork:'Yes',source:'Regular sourcing',empType:'Option 2: Employed with contracting Partner',visa:'No'};
+function fgPad(n){return String(n).padStart(2,'0');}
+function fgFmt(dt){return fgPad(dt.getDate())+'/'+fgPad(dt.getMonth()+1)+'/'+dt.getFullYear();}
+function fgNotice(dispo){
+  const t=String(dispo||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+  if(!t)return null;
+  if(/immediat|de suite|asap|^disponible$/.test(t))return 5;
+  let m;
+  if((m=t.match(/(\d+(?:[.,]\d+)?)\s*mois/)))return Math.max(5,Math.round(parseFloat(m[1].replace(',','.'))*30));
+  if((m=t.match(/(\d+(?:[.,]\d+)?)\s*sem/)))return Math.max(5,Math.round(parseFloat(m[1].replace(',','.'))*7));
+  if((m=t.match(/(\d+)\s*j(?:ours?)?\b/)))return Math.max(5,parseInt(m[1],10));
+  if((m=t.match(/(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/))){
+    const now=new Date();now.setHours(0,0,0,0);
+    let y=m[3]?parseInt(m[3],10):now.getFullYear();if(y<100)y+=2000;
+    const dt=new Date(y,parseInt(m[2],10)-1,parseInt(m[1],10));
+    if(isNaN(dt.getTime()))return null;
+    if(!m[3]&&dt<now)dt.setFullYear(y+1);
+    return Math.max(5,Math.round((dt-now)/86400000));
+  }
+  return null;
+}
+function fgCode(t){const m=String(t||'').match(/CGEMJP\d+/i);return m?m[0].toUpperCase():'';}
+function fgSamePoste(sTitre,cTitre){
+  const a=fgCode(sTitre),b=fgCode(cTitre);
+  if(a&&b)return a===b;
+  return normNom(sTitre)===normNom(cTitre)&&!!normNom(cTitre);
+}
+function fgData(c){
+  const quad=String(c.trigramme||'').toUpperCase().replace(/[^A-Z]/g,'');
+  const now=new Date(),av=new Date(now);av.setDate(av.getDate()+7);
+  const p=gp(c.posteId);const pTitre=(p&&p.titre)||c.posteTitre||'';
+  const mine=S.suivi.filter(x=>x.candId===c.id||(quad&&String(x.quad||'').toUpperCase()===quad));
+  const dups=mine.filter(x=>fgSamePoste(x.posteTitre,pTitre));
+  const other=mine.some(x=>!fgSamePoste(x.posteTitre,pTitre));
+  const n=fgNotice(c.dispo);
+  return{quad,pTitre,dups,
+    firstName:quad.length>=3?quad.slice(0,1)+quad.slice(2):'',
+    lastName:quad,
+    known:quad?'Profil '+quad:'',
+    available:fgFmt(av),
+    submittedOther:other?'Yes':'No',
+    notice:n==null?'':String(n),
+    visaDate:'31/12/2099',
+    securityId:quad?quad[0]+quad+fgPad(now.getDate())+fgPad(now.getMonth()+1):''};
+}
+function openFG(id){
+  const c=S.candidates.find(x=>x.id===id);if(!c)return;
+  const f=fgData(c);
+  const rows=[
+    ['firstName','First Name',f.firstName],['lastName','Last Name',f.lastName],
+    ['available','Available Date',f.available],['submittedOther','Submitted to other Job Postings?',f.submittedOther],
+    ['known','Known as Name',f.known],['notice','Subcontractor Notice Period (Working Days)',f.notice],
+    ['visaDate','Work Permit Visa Expiry Date',f.visaDate],['securityId','Security ID (+ Confirm)',f.securityId]
+  ];
+  const old=document.getElementById('fg-ov');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='fg-ov';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10001;display:flex;align-items:center;justify-content:center';
+  const warn=[];
+  if(!f.quad)warn.push('Pas de quadrigramme : remplis-le dans la fiche avant de soumettre.');
+  if(f.notice==='')warn.push('Dispo non reconnue ("'+esc(c.dispo||'')+'") : saisis le préavis à la main.');
+  const dupHtml=f.dups.length?`<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#991b1b"><strong>⚠️ Déjà suivi pour ce poste :</strong> ${f.dups.slice(0,3).map(x=>esc((x.client||'client ?')+' — '+(x.posteTitre||'')+' ('+(x.sourcer||'?')+(x.dateEnvoi?', '+x.dateEnvoi.split('-').reverse().join('/'):'')+')')).join(' · ')}<br>Vérifie dans Fieldglass (Search Workforce) avant de soumettre.</div>`:'';
+  const warnHtml=warn.length?`<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#92400e">${warn.join('<br>')}</div>`:'';
+  ov.innerHTML=`<div style="background:#fff;border-radius:12px;padding:20px 22px;width:560px;max-width:96vw;max-height:92vh;overflow:auto;box-shadow:0 8px 32px rgba(0,0,0,.25)" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-size:16px;font-weight:700;color:#0d3b6e">🧾 Fieldglass — ${esc(f.known||c.nom)}</div><button class="m-close" onclick="closeFG()">×</button></div>
+    <div style="font-size:11px;color:#6b7280;margin-bottom:10px">Poste : ${esc(f.pTitre||'—')}${fgCode(f.pTitre)?' · '+esc(fgCode(f.pTitre)):''}</div>
+    ${dupHtml}${warnHtml}
+    ${rows.map(r=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="width:215px;font-size:12px;color:#374151">${esc(r[1])}</div><input id="fg-${r[0]}" class="fi" style="flex:1;margin:0${(r[0]==='notice'&&r[2]==='')||(!r[2])?';border-color:#dc2626':''}" value="${esc(r[2])}"><button class="btn" style="padding:4px 10px" onclick="fgCopy('${r[0]}',this)">Copier</button></div>`).join('')}
+    <div style="font-size:11px;color:#6b7280;margin:10px 0 4px">Valeurs fixes (déjà préremplies dans Fieldglass, l'extension les vérifie) : ex Capgemini = No · Right to Work = Yes · Source = Regular sourcing · Employment type = Option 2 · Visa = No · Display Workforce = No · Comments et Code vides</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end">
+      ${c.cvAUrl?`<button class="btn" onclick="dlRemote('${esc(c.cvAUrl)}','Profil ${esc(f.quad)}.pdf',this)">⬇ Profil ${esc(f.quad)}.pdf</button>`:`<span style="font-size:11px;color:#92400e;align-self:center">Pas de CV anonyme joint à la fiche</span>`}
+      <button class="btn" onclick="closeFG()">Fermer</button>
+      <button class="btn btn-p" onclick="fgCopyAll(this)">📋 Copier pour Fieldglass</button>
+    </div></div>`;
+  ov.onclick=e=>{if(e.target===ov)closeFG();};
+  document.body.appendChild(ov);
+}
+function closeFG(){const o=document.getElementById('fg-ov');if(o)o.remove();}
+function fgClip(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(txt).then(()=>true).catch(()=>fgClipOld(txt));
+  return Promise.resolve(fgClipOld(txt));
+}
+function fgClipOld(txt){
+  const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;top:-999px';document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy');}catch(e){}ta.remove();return ok;
+}
+function fgFlash(btn,ok){if(!btn)return;const o=btn.dataset.l||btn.innerHTML;btn.dataset.l=o;btn.innerHTML=ok?'✓ Copié':'Échec';setTimeout(()=>{btn.innerHTML=o;},1500);}
+function fgCopy(key,btn){const v=document.getElementById('fg-'+key)?.value||'';fgClip(v).then(ok=>fgFlash(btn,ok));}
+function fgPayload(){
+  const g=k=>(document.getElementById('fg-'+k)?.value||'').trim();
+  return{tafinar:'fieldglass',v:1,firstName:g('firstName'),lastName:g('lastName'),availableDate:g('available'),
+    submittedOther:g('submittedOther')==='Yes',display:false,comments:'',code:'',known:g('known'),
+    notice:g('notice'),visaDate:g('visaDate'),securityId:g('securityId'),
+    drop:{exCap:FG_DROP.exCap,rightToWork:FG_DROP.rightToWork,source:FG_DROP.source,empType:FG_DROP.empType,visa:FG_DROP.visa}};
+}
+function fgCopyAll(btn){
+  const p=fgPayload();
+  if(!p.firstName||!p.lastName||!p.notice){showToast('Il manque des valeurs (cases rouges) : complète avant de copier','warn');return;}
+  fgClip(JSON.stringify(p)).then(ok=>{fgFlash(btn,ok);if(ok)showToast('Copié — clique « Remplir depuis Notion » dans Fieldglass','ok');});
 }
 
 // ── ARCHIVER ──
