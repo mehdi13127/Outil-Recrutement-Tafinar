@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Notion TAFINAR v89</title>
+<title>Notion TAFINAR v90</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -58,6 +58,8 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 .card-check{position:absolute;top:9px;left:8px;width:13px;height:13px;cursor:pointer;accent-color:var(--green)}
 .card-arch{position:absolute;left:4px;bottom:5px;width:22px;height:22px;border:none;border-radius:5px;background:#800000;color:#fff;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .cb-grid{position:absolute;bottom:5px;right:6px;display:flex;gap:6px}
+.card-cv{position:absolute;left:32px;bottom:5px;height:22px;display:flex;align-items:center;color:#166534}
+.card-cv svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cb{width:22px;height:22px;border:none;border-radius:5px;background:#f3f4f6;color:#4b5563;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 .cb:hover{background:#e0e7ff;color:#0d3b6e}
 .cb.cb-x:hover{background:#fee2e2;color:#dc2626}
@@ -162,7 +164,7 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 </div>
 
 <div class="topbar">
-  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v89</span>
+  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v90</span>
   <div id="topbar-user" style="display:flex;align-items:center;gap:8px;font-size:12px"></div>
   <button id="mail-btn" class="btn" onclick="openMailModal()" style="opacity:.4;pointer-events:none;border-color:var(--green);color:var(--green);font-size:12px">
     <i class="ti ti-mail" aria-hidden="true"></i> Mail récap
@@ -576,10 +578,11 @@ function rSrc(){
           return`<div class="card${isSel?' sel':''}${ed?'':' readonly'}" style="position:relative;padding-right:10px;padding-bottom:36px" ${ed?'draggable="true"':''} data-id="${c.id}" onclick="${ed?`openForm('${c.id}')`:`openView('${c.id}')`}" ondragstart="dst(event,'${c.id}')" ondragend="den()">
             <input type="checkbox" class="card-check" ${isSel?'checked':''} onclick="toggleSel('${c.id}',event)" ondragstart="event.stopPropagation()">
             ${ed&&archShow(c)?`<button class="card-arch" onclick="event.stopPropagation();archCand('${c.id}')" ondragstart="event.stopPropagation()" title="Envoyer dans Archiver"><svg viewBox="0 0 24 24"><path d="M3 5h18v4H3zM5 9v10h14V9M10 13h4"/></svg></button>`:''}
-            <div class="card-name">${esc(c.nom)}${c.trigramme?`<span class="qtag">${esc(c.trigramme)}</span>`:''}${cvTag}</div>
+            <div class="card-name">${esc(c.nom)}${c.trigramme?`<span class="qtag">${esc(c.trigramme)}</span>`:''}</div>
             <div class="card-poste">${p?esc(p.titre):c.posteTitre?esc(c.posteTitre):'—'}</div>
             ${scoreBadge}
             ${fmtCreation(c.createdAt)?`<div class="card-date" title="Fiche ajoutée le ${esc(fmtCreation(c.createdAt))}">${esc(fmtCreation(c.createdAt).split(' à ')[0])}</div>`:''}
+            ${(c.cvOUrl||c.cvAUrl)?`<span class="card-cv" title="CV joint"><svg viewBox="0 0 24 24"><path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3L18 10a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9L21 13"/></svg></span>`:''}
             ${ed?`<div class="cb-grid">
               <button class="cb" onclick="event.stopPropagation();moveTop('${c.id}')" ondragstart="event.stopPropagation()" title="Tout en haut de la colonne"><svg viewBox="0 0 24 24"><path d="M5 4h14M12 20V9M7 13l5-5 5 5"/></svg></button>
               <button class="cb" onclick="event.stopPropagation();moveCard('${c.id}','up')" ondragstart="event.stopPropagation()" title="Monter"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
