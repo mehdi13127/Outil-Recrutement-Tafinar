@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Notion TAFINAR v90</title>
+<title>Notion TAFINAR v91</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -154,6 +154,28 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 .verdict-analyse p{margin-bottom:4px}
 .score-m{background:#dcfce7;color:#166534}.score-p{background:#fef9c3;color:#854d0e}.score-n{background:#fee2e2;color:#991b1b}
 .info-banner{background:#dbeafe;border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:12px;color:#1e40af;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+.tjbox{border:1px solid #e5e7eb;background:#f9fafb;border-radius:10px;padding:10px 12px;margin:4px 0 12px}
+.tj-h{font-size:13px;font-weight:700;color:#1d4653;margin-bottom:8px}
+.tj-cli{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff0aa;border:1px solid #b8a24a;border-radius:8px;padding:6px 10px;margin-bottom:10px}
+.tj-cli label{font-size:12px;font-weight:600;color:#163843}
+.tj-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tj-c{background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
+.tj-ch{background:#1d4653;color:#fff;font-size:12px;font-weight:700;padding:4px 10px}
+.tj-r{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-bottom:1px solid #f0f2f4;font-size:12px;color:#163843;min-height:36px}
+.tj-r:last-child{border-bottom:0}
+.tj-r label,.tj-r>span{flex:1;min-width:0;line-height:1.25}
+.tj-i{width:104px;text-align:right;font-weight:700;font-size:13px;color:#174f91;background:#fff0aa;border:1px solid #b8a24a;border-radius:6px;padding:5px 8px;font-family:var(--fs)}
+.tj-cli .tj-i{width:110px;background:#fff}
+.tj-rr{flex-direction:column;align-items:stretch;gap:3px;padding:6px 10px}
+.tj-o{text-align:right}
+.tj-o b{display:block;text-align:right;font-size:14px;color:#163843;background:#fffae0;border:1px solid #b8a24a;border-radius:6px;padding:4px 8px;min-width:104px}
+.tj-o small{display:block;color:#6b7280;font-size:10px;margin-top:2px}
+.tj-sep{font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
+.tj-u{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.tj-b{font-size:10px;padding:2px 8px;border:1px solid #166534;color:#166534;background:#fff;border-radius:6px;cursor:pointer;font-family:var(--fs)}
+.tj-b:hover{background:#dcfce7}
+@media (max-width:640px){.tj-cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -164,7 +186,7 @@ body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-heig
 </div>
 
 <div class="topbar">
-  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v90</span>
+  <span class="logo">Notion <span>TAFINAR</span></span><span style="font-size:10px;color:#9ca3af;margin-left:6px">v91</span>
   <div id="topbar-user" style="display:flex;align-items:center;gap:8px;font-size:12px"></div>
   <button id="mail-btn" class="btn" onclick="openMailModal()" style="opacity:.4;pointer-events:none;border-color:var(--green);color:var(--green);font-size:12px">
     <i class="ti ti-mail" aria-hidden="true"></i> Mail récap
@@ -1027,12 +1049,39 @@ function openForm(id){
       <div id="mob-tags" class="tags-row">${(c?.mobilite||[]).map(v=>`<div class="tg">${esc(v)}<span class="tg-x" onclick="this.parentElement.remove()">×</span></div>`).join('')}</div>
     </div>
     <div class="fg">
-      <div class="fr"><label class="fl">Prétention salariale</label><input class="fi" id="f-pret" value="${esc(c?.pretention||'')}" placeholder="ex: 45k" oninput="saveDraft();updQuadBtn()"></div>
+      <div class="fr"><label class="fl">Prétention salariale</label><input class="fi" id="f-pret" value="${esc(c?.pretention||'')}" placeholder="ex: 45k" oninput="saveDraft();updQuadBtn();tjSync()"></div>
       <div class="fr"><label class="fl">Type de contrat <span style="text-transform:none;font-size:10px;font-weight:400">(plusieurs choix possibles)</span></label><input type="hidden" id="f-free" value="${esc(fmtContrats(c?.freelance))}"><div class="cchips" id="contrat-chips">${contratOptions(c?.freelance).map(o=>`<button type="button" class="cchip${parseContrats(c?.freelance).includes(o)?' on':''}" data-v="${esc(o)}" onclick="toggleContrat(this)">${esc(o)}</button>`).join('')}</div></div>
     </div>
     <div class="fg">
-      <div class="fr"><label class="fl">TJM (€ HT / jour)</label><input class="fi" id="f-tjm" value="${esc(c?.tjm||'')}" placeholder="ex: 450" oninput="saveDraft()"></div>
+      <div class="fr"><label class="fl">TJM (€ HT / jour)</label><input class="fi" id="f-tjm" value="${esc(c?.tjm||'')}" placeholder="ex: 450" oninput="saveDraft();tjSync()"></div>
       <div class="fr"><label class="fl">Proposé à (€ HT)</label><input class="fi" id="f-pht" value="${esc(c?.proposeHt||'')}" placeholder="ex: 520" oninput="saveDraft()"></div>
+    </div>
+    <div class="tjbox" id="tjbox">
+      <div class="tj-h">💶 Proposition TJM</div>
+      <div class="tj-cli"><label for="tj-cli">TJM proposé par le client (€ HT / jour)</label><input class="tj-i" id="tj-cli" inputmode="decimal" autocomplete="off" placeholder="ex: 420" oninput="tjIn(this)"></div>
+      <div class="tj-cols">
+        <div class="tj-c"><div class="tj-ch">Salarié</div>
+          <div class="tj-r tj-rr"><span>Salaire brut maximum</span><div class="tj-o"><b id="tj-smax">—</b><small id="tj-smaxs"></small></div></div>
+          <div class="tj-r tj-rr"><span>Salaire brut recommandé</span><div class="tj-o"><b id="tj-srecb">—</b><small id="tj-srecbs"></small></div></div>
+        </div>
+        <div class="tj-c"><div class="tj-ch">Freelance</div>
+          <div class="tj-r tj-rr"><span>TJM freelance maximum</span><div class="tj-o"><b id="tj-fmax">—</b><small id="tj-fmaxs"></small></div></div>
+          <div class="tj-r tj-rr"><span>TJM freelance recommandé</span><div class="tj-o"><b id="tj-frecb">—</b><small id="tj-frecbs"></small></div></div>
+        </div>
+      </div>
+      <div class="tj-sep">Convertisseur : modifie une case, les autres suivent</div>
+      <div class="tj-cols">
+        <div class="tj-c"><div class="tj-ch">Salarié</div>
+          <div class="tj-r"><label for="tj-sb">Salaire brut annuel</label><input class="tj-i" id="tj-sb" inputmode="decimal" autocomplete="off" placeholder="" oninput="tjIn(this)"></div>
+          <div class="tj-r"><label for="tj-smin">TJM minimum au client</label><input class="tj-i" id="tj-smin" inputmode="decimal" autocomplete="off" placeholder="" oninput="tjIn(this)"></div>
+          <div class="tj-r"><label for="tj-srec">TJM recommandé au client</label><div class="tj-u"><input class="tj-i" id="tj-srec" inputmode="decimal" autocomplete="off" oninput="tjIn(this)"><button type="button" class="tj-b" title="Recopier dans « Proposé à (€ HT) »" onclick="tjUse('tj-srec')">→ Proposé</button></div></div>
+        </div>
+        <div class="tj-c"><div class="tj-ch">Freelance</div>
+          <div class="tj-r"><label for="tj-ft">TJM demandé par le freelance</label><input class="tj-i" id="tj-ft" inputmode="decimal" autocomplete="off" placeholder="" oninput="tjIn(this)"></div>
+          <div class="tj-r"><label for="tj-fmin">TJM minimum au client</label><input class="tj-i" id="tj-fmin" inputmode="decimal" autocomplete="off" placeholder="" oninput="tjIn(this)"></div>
+          <div class="tj-r"><label for="tj-frec">TJM recommandé au client</label><div class="tj-u"><input class="tj-i" id="tj-frec" inputmode="decimal" autocomplete="off" oninput="tjIn(this)"><button type="button" class="tj-b" title="Recopier dans « Proposé à (€ HT) »" onclick="tjUse('tj-frec')">→ Proposé</button></div></div>
+        </div>
+      </div>
     </div>
     <div class="fr">${isAdmin()?`<label class='fl'>Sourceur</label><select class='fi' id='f-src'>${S.sourceurs.map(s=>`<option value='${s}'${srcr===s?' selected':''}>${s}</option>`).join('')}</select>`:`<input type='hidden' id='f-src' value='${srcr}'>`}</div>
     <div class="fr" style="position:relative">
@@ -1050,6 +1099,7 @@ function openForm(id){
     </div>
     <div class="m-actions" style="flex-wrap:wrap"><div style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="background:#eef3fe;color:#0348ac;border-color:#cfdcf6;font-weight:600" title="Enregistre le profil puis l'ajoute à la newsletter" onclick="saveC('${c?.id||''}',{news:true})">📬 Envoyer à la newsletter</button><button class="btn" style="background:#fff7ed;color:#9a3412;border-color:#fed7aa;font-weight:600" title="Ajoute ce profil à l'onglet Suivi (sans renvoyer de mail)" onclick="ficheToSuivi('${c?.id||''}')">📤 Ajouter au suivi</button>${c?`<button class="btn" style="background:#eef3fe;color:#0348ac;border-color:#cfdcf6;font-weight:600" title="Valeurs prêtes pour le formulaire Fieldglass (Capgemini)" onclick="openFG('${c.id}')">🧾 Fieldglass</button>`:''}<button class="btn" style="background:#f0faf4;color:#166534;border-color:#bbf7d0;font-weight:600" title="Ouvre le CV anonyme dans un nouvel onglet" onclick="ficheAnon('${c?.id||''}')">🕶 Générer le CV anonyme</button>${(c&&S.anon&&S.anon.has(c.id))?`<button class="btn" style="background:#fff;color:#166534;border-color:#bbf7d0;font-weight:600" title="Rouvre le CV anonyme enregistré (modifiable, puis Imprimer en PDF)" onclick="ficheOpenAnon('${c.id}')">📄 Rouvrir le CV anonyme</button>`:''}</div><button class="btn" onclick="closeM()">Annuler</button><button class="btn btn-p" onclick="saveC('${c?.id||''}')">Enregistrer</button></div>
   </div></div>`;
+  tjInit();setTimeout(tjSync,120);
   // Restore draft for new candidates
   if(!isEdit){
     const draft=loadDraft();
@@ -1090,6 +1140,46 @@ function openForm(id){
     }
   }
 }
+
+
+// ── Proposition TJM (fiche candidat) : mêmes hypothèses que le simulateur TAFINAR ──
+const TJ={JOURS:220,CH:0.382801924488298,MUT:139.75,TR:5.5,NBTR:220,PRIME:440,FMIN:50,FREC:60};
+const tjCJ=b=>((b+TJ.PRIME)*(1+TJ.CH)+12*TJ.MUT+TJ.NBTR*TJ.TR)/TJ.JOURS;
+const tjMS=390-tjCJ(50000);
+const tjBr=c=>(c*TJ.JOURS-12*TJ.MUT-TJ.NBTR*TJ.TR)/(1+TJ.CH)-TJ.PRIME;
+const tjF2=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}),tjF0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+const tjV=id=>{const e=document.getElementById(id);if(!e)return NaN;const v=parseFloat(String(e.value).replace(/[\s  €]/g,'').replace(',','.'));return isFinite(v)?v:NaN;};
+function tjPut(id,v,dec){const e=document.getElementById(id);if(!e)return;e.value=(isFinite(v)&&v>0)?(dec?tjF2:tjF0).format(v):'';}
+function tjOut(id,v,sub){const e=document.getElementById(id);if(!e)return;const ok=isFinite(v)&&v>0;e.textContent=ok?tjF0.format(v)+(id.startsWith('tj-s')?' € / an':' € / jour'):'—';const s=document.getElementById(id+'s');if(s)s.textContent=ok?(sub||''):'';}
+// pretention « 45k », « 45 000 », « 45 » → brut annuel
+function tjParsePret(t){t=String(t||'').toLowerCase().replace(/\s/g,'').replace(',','.');const m=t.match(/(\d+(?:\.\d+)?)(k)?/);if(!m)return NaN;let v=parseFloat(m[1]);if(m[2]||v<1000)v*=1000;return v>=10000&&v<=400000?v:NaN;}
+function tjClient(){
+  const T=tjV('tj-cli');
+  if(!(T>0)){['tj-smax','tj-srecb','tj-fmax','tj-frecb'].forEach(i=>tjOut(i,NaN));return;}
+  const bmax=Math.floor(tjBr(T)/10)*10, brec=Math.floor(tjBr(T-tjMS)/10)*10;
+  tjOut('tj-smax',bmax>0?bmax:NaN,'≈ '+tjF0.format(bmax/12)+' € / mois · marge '+tjF0.format(T-tjCJ(bmax))+' € / jour');
+  tjOut('tj-srecb',brec>0?brec:NaN,'≈ '+tjF0.format(brec/12)+' € / mois · marge '+tjF0.format(T-tjCJ(brec))+' € / jour');
+  tjOut('tj-fmax',T-TJ.FMIN,'marge '+TJ.FMIN+' € / jour');
+  tjOut('tj-frecb',T-TJ.FREC,'marge '+TJ.FREC+' € / jour');
+}
+function tjCalc(src){
+  if(src==='tj-sb'){const c=tjCJ(tjV('tj-sb'));tjPut('tj-smin',Math.ceil(c*100)/100,1);tjPut('tj-srec',c+tjMS,1);}
+  else if(src==='tj-smin'||src==='tj-srec'){const m=tjV(src),c=src==='tj-smin'?m:m-tjMS,b=Math.round(tjBr(c)/10)*10;tjPut('tj-sb',b,0);if(src==='tj-smin')tjPut('tj-srec',tjCJ(b)+tjMS,1);else tjPut('tj-smin',Math.ceil(tjCJ(b)*100)/100,1);}
+  else if(src==='tj-ft'||src==='tj-fmin'||src==='tj-frec'){
+    const f=src==='tj-ft'?tjV('tj-ft'):src==='tj-fmin'?tjV('tj-fmin')-TJ.FMIN:tjV('tj-frec')-TJ.FREC;
+    if(src!=='tj-ft')tjPut('tj-ft',f,1);if(src!=='tj-fmin')tjPut('tj-fmin',f+TJ.FMIN,1);if(src!=='tj-frec')tjPut('tj-frec',f+TJ.FREC,1);
+  }
+}
+function tjIn(el){if(el.id!=='tj-cli'){const k=document.getElementById(el.id.startsWith('tj-s')?'tj-sb':'tj-ft');if(k)k.dataset.dirty='1';}if(el.id==='tj-cli')tjClient();else tjCalc(el.id);}
+function tjSync(){ // reprend la prétention / le TJM de la fiche tant que le convertisseur n'a pas été touché
+  const sb=document.getElementById('tj-sb'),ft=document.getElementById('tj-ft');if(!sb)return;
+  const pr=tjParsePret(document.getElementById('f-pret')?.value);
+  if(!sb.dataset.dirty){if(isFinite(pr)){tjPut('tj-sb',pr,0);tjCalc('tj-sb');}else{['tj-sb','tj-smin','tj-srec'].forEach(i=>{document.getElementById(i).value='';});}}
+  const t=tjV('f-tjm');
+  if(!ft.dataset.dirty){if(t>0){tjPut('tj-ft',t,1);tjCalc('tj-ft');}else{['tj-ft','tj-fmin','tj-frec'].forEach(i=>{document.getElementById(i).value='';});}}
+}
+function tjInit(){tjSync();tjClient();}
+function tjUse(id){const v=tjV(id);if(!(v>0))return;const e=document.getElementById('f-pht');if(e){e.value=String(Math.round(v*100)/100).replace('.',',');if(typeof saveDraft==='function')saveDraft();}}
 
 function buildPSDrop(matches){
   const drop=document.getElementById('ps-drop');const warn=document.getElementById('ps-warn');
