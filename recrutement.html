@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Recrutement TAFINAR v81</title>
+<title>Recrutement TAFINAR v82</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -296,9 +296,9 @@ textarea{resize:vertical;line-height:1.5}
           Ce modele ne lit pas le PDF nativement.
         </div>
         <div class="drop" id="dropzone" ondragover="evdrag(event,true)" ondragleave="evdrag(event,false)" ondrop="onDrop(event)">
-          <input type="file" accept=".pdf" id="fileInput" multiple onchange="onFiles(this.files)">
+          <input type="file" accept=".pdf,.doc,.docx" id="fileInput" multiple onchange="onFiles(this.files)">
           <span class="di"><i class="ti ti-upload" aria-hidden="true"></i></span>
-          <p><strong>Glisser les CVs PDF ici</strong> ou cliquer pour parcourir</p>
+          <p><strong>Glisser les CVs (PDF ou Word) ici</strong> ou cliquer pour parcourir</p>
           <p style="font-size:11px;margin-top:3px;color:var(--tt)">Plusieurs CVs acceptes — classement automatique</p>
         </div>
         <div id="flist" class="flist"></div>
@@ -330,11 +330,11 @@ textarea{resize:vertical;line-height:1.5}
           <button type="button" class="btn-sm outline" onclick="anonCheckAll(false)">Tout decocher</button></div>
         <div id="anon-check-list" class="cv-check-list"></div>
       </div>
-      <div style="font-size:12px;color:var(--ts);margin-bottom:6px" id="anon-upload-label">Uploader de nouveaux PDFs :</div>
+      <div style="font-size:12px;color:var(--ts);margin-bottom:6px" id="anon-upload-label">Uploader de nouveaux CVs (PDF ou Word) :</div>
       <div class="drop" id="anon-dropzone" ondragover="aevdrag(event,true)" ondragleave="aevdrag(event,false)" ondrop="aonDrop(event)">
-        <input type="file" accept=".pdf" id="anonFileInput" multiple onchange="aonFiles(this.files)">
+        <input type="file" accept=".pdf,.doc,.docx" id="anonFileInput" multiple onchange="aonFiles(this.files)">
         <span class="di"><i class="ti ti-upload" aria-hidden="true"></i></span>
-        <p><strong>Glisser les PDFs ici</strong> ou cliquer pour parcourir</p>
+        <p><strong>Glisser les CVs (PDF ou Word) ici</strong> ou cliquer pour parcourir</p>
       </div>
       <div id="anon-flist" class="flist"></div>
       <div style="margin-top:10px;margin-bottom:10px">
@@ -656,13 +656,41 @@ function deleteJob(){
   delete lib[n];localStorage.setItem('cvjobs',JSON.stringify(lib));loadJobLib();
 }
 
+/* Word (.docx) : texte extrait dans le navigateur avec mammoth, charge a la demande */
+function isWordFile(f){return !!f&&(/\.(docx?|dotx?)$/i.test(f.name||'')||/wordprocessingml|msword/i.test(f.type||''));}
+function isCvFile(f){return !!f&&(/\.pdf$/i.test(f.name||'')||f.type==='application/pdf'||isWordFile(f));}
+function cvIcon(f){return isWordFile(f)?'ti-file-type-docx':'ti-file-type-pdf';}
+let _mammothP=null;
+function loadMammoth(){
+  if(window.mammoth)return Promise.resolve(window.mammoth);
+  if(_mammothP)return _mammothP;
+  _mammothP=new Promise((res,rej)=>{
+    const sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js';
+    sc.onload=()=>res(window.mammoth);
+    sc.onerror=()=>{_mammothP=null;rej(new Error('Lecteur Word indisponible (connexion) — reessaie.'));};
+    document.head.appendChild(sc);
+  });
+  return _mammothP;
+}
+async function wordToText(file){
+  const buf=await file.arrayBuffer();
+  const h=new Uint8Array(buf.slice(0,2));
+  if(!(h[0]===0x50&&h[1]===0x4B))throw new Error('"'+file.name+'" est un ancien .doc : ouvre-le dans Word et enregistre-le en .docx (ou PDF).');
+  const m=await loadMammoth();
+  const r=await m.extractRawText({arrayBuffer:buf});
+  const t=(r.value||'').replace(/\n{3,}/g,'\n\n').trim();
+  if(t.length<30)throw new Error('Aucun texte lisible dans "'+file.name+'".');
+  return t;
+}
+
 /* Files analyse */
 let filesList=[];
 function evdrag(e,add){e.preventDefault();document.getElementById('dropzone').classList.toggle('drag',add);}
 function onDrop(e){e.preventDefault();document.getElementById('dropzone').classList.remove('drag');if(e.dataTransfer.files.length)onFiles(e.dataTransfer.files);}
 function onFiles(files){
   Array.from(files).forEach(f=>{
-    if((f.type==='application/pdf'||f.name.endsWith('.pdf'))&&!filesList.find(x=>x.name===f.name&&x.size===f.size))filesList.push(f);
+    if(isCvFile(f)&&!filesList.find(x=>x.name===f.name&&x.size===f.size))filesList.push(f);
   });
   renderFileList();
 }
@@ -670,7 +698,7 @@ function removeFile(i){filesList.splice(i,1);renderFileList();refreshAnonFromAna
 function renderFileList(){
   const el=document.getElementById('flist');
   if(!filesList.length){el.innerHTML='';return;}
-  el.innerHTML=filesList.map((f,i)=>`<div class="fitem"><i class="ti ti-file-type-pdf" aria-hidden="true" style="font-size:14px;color:var(--ds);flex-shrink:0"></i><span class="fn">${f.name}</span><span style="font-size:11px;color:var(--tt);flex-shrink:0">${(f.size/1024).toFixed(0)} Ko</span><button class="rm2" onclick="removeFile(${i})"><i class="ti ti-x" aria-hidden="true"></i></button></div>`).join('');
+  el.innerHTML=filesList.map((f,i)=>`<div class="fitem"><i class="ti ${cvIcon(f)}" aria-hidden="true" style="font-size:14px;color:var(--ds);flex-shrink:0"></i><span class="fn">${f.name}</span><span style="font-size:11px;color:var(--tt);flex-shrink:0">${(f.size/1024).toFixed(0)} Ko</span><button class="rm2" onclick="removeFile(${i})"><i class="ti ti-x" aria-hidden="true"></i></button></div>`).join('');
 }
 
 /* Files anonymiser */
@@ -679,7 +707,7 @@ function aevdrag(e,add){e.preventDefault();document.getElementById('anon-dropzon
 function aonDrop(e){e.preventDefault();document.getElementById('anon-dropzone').classList.remove('drag');if(e.dataTransfer.files.length)aonFiles(e.dataTransfer.files);}
 function aonFiles(files){
   Array.from(files).forEach(f=>{
-    if((f.type==='application/pdf'||f.name.endsWith('.pdf'))&&!anonFilesList.find(x=>x.name===f.name&&x.size===f.size))anonFilesList.push(f);
+    if(isCvFile(f)&&!anonFilesList.find(x=>x.name===f.name&&x.size===f.size))anonFilesList.push(f);
   });
   renderAnonFileList();
 }
@@ -687,7 +715,7 @@ function removeAnonFile(i){anonFilesList.splice(i,1);renderAnonFileList();}
 function renderAnonFileList(){
   const el=document.getElementById('anon-flist');
   if(!anonFilesList.length){el.innerHTML='';return;}
-  el.innerHTML=anonFilesList.map((f,i)=>`<div class="fitem"><i class="ti ti-file-type-pdf" aria-hidden="true" style="font-size:14px;color:var(--ds);flex-shrink:0"></i><span class="fn">${f.name}</span><button class="rm2" onclick="removeAnonFile(${i})"><i class="ti ti-x" aria-hidden="true"></i></button></div>`).join('');
+  el.innerHTML=anonFilesList.map((f,i)=>`<div class="fitem"><i class="ti ${cvIcon(f)}" aria-hidden="true" style="font-size:14px;color:var(--ds);flex-shrink:0"></i><span class="fn">${f.name}</span><button class="rm2" onclick="removeAnonFile(${i})"><i class="ti ti-x" aria-hidden="true"></i></button></div>`).join('');
 }
 
 /* b64 */
@@ -716,13 +744,15 @@ async function callOne(model,poste,file){
   const keyOR=sk(document.getElementById('key-or').value);
   if(CLAUDE.includes(model)){
     const content=[];
-    if(file){const b64=await toBase64(file);content.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}});}
-    content.push({type:'text',text:file?'POSTE:\n'+poste+'\n\nAnalyse ce CV pour ce poste.':'POSTE:\n'+poste+'\n\nCV CANDIDAT:\n'+cvText+'\n\nAnalyse ce profil pour ce poste.'});
+    const wTxt=(file&&isWordFile(file))?await wordToText(file):null;
+    if(file&&!wTxt){const b64=await toBase64(file);content.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}});}
+    content.push({type:'text',text:wTxt?'POSTE:\n'+poste+'\n\nCV CANDIDAT:\n'+wTxt+'\n\nAnalyse ce profil pour ce poste.':file?'POSTE:\n'+poste+'\n\nAnalyse ce CV pour ce poste.':'POSTE:\n'+poste+'\n\nCV CANDIDAT:\n'+cvText+'\n\nAnalyse ce profil pour ce poste.'});
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:buildHeaders('ant',keyA),body:JSON.stringify({model:model,max_tokens:2000,system:SYS,messages:[{role:'user',content:content}]})});
     const d=await r.json();if(d.error)throw new Error(d.error.message);
     return pj(d.content[0].text);
   }
-  const profil=cvText||(file?'[PDF: '+file.name+' — colle le texte pour ce modele]':'');
+  const wTxt2=(!cvText&&file&&isWordFile(file))?await wordToText(file):null;
+  const profil=cvText||wTxt2||(file?'[PDF: '+file.name+' — colle le texte pour ce modele]':'');
   const u='POSTE:\n'+poste+'\n\nCV CANDIDAT:\n'+profil;
   const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:buildHeaders('or',keyOR),body:JSON.stringify({model:model,messages:[{role:'system',content:SYS},{role:'user',content:u}],max_tokens:2000,temperature:0.1})});
   const d=await r.json();
@@ -757,6 +787,7 @@ async function anonRequest(userContent,keyA){
 async function callAnon(file){
   const keyA=sk(document.getElementById('key-ant').value);
   if(!keyA)throw new Error('Cle Anthropic requise pour l\'anonymisation.');
+  if(isWordFile(file))return callAnonText(await wordToText(file));
   const b64=await toBase64(file);
   const lang=(document.getElementById('anon-lang')||{}).value||'fr';
   const userMsg=lang==='en'?'Anonymize and structure this CV as instructed.':'Anonymise et structure ce CV selon les instructions.';
@@ -905,7 +936,7 @@ function refreshAnonFromAnalysis(){
     const checked=d.verdict_court!=='Non-match'?'checked':'';
     return '<div class="cv-check-item"><input type="checkbox" id="anon-cb-'+i+'" value="'+i+'" '+checked+'><label for="anon-cb-'+i+'">'+name+' <span style="color:var(--tt);font-size:11px">— '+r.filename+'</span></label><span class="verdict-badge '+vclass+'" style="font-size:10px">'+d.verdict_court+' '+d.score+'/100</span></div>';
   }).join('');
-  document.getElementById('anon-upload-label').textContent="Ou uploader d'autres PDFs :";
+  document.getElementById('anon-upload-label').textContent="Ou uploader d'autres CVs (PDF ou Word) :";
 }
 
 /* Build TAFINAR CV HTML */
@@ -1196,7 +1227,7 @@ async function runAnalyse(){
   const cvText=document.getElementById('cv-text').value.trim();
   const isNative=CLAUDE.includes(model);
   if(!poste){alert('Renseigne la description du poste.');return;}
-  if(!filesList.length&&!cvText){alert('Charge au moins un CV PDF ou colle le texte.');return;}
+  if(!filesList.length&&!cvText){alert('Charge au moins un CV (PDF ou Word) ou colle le texte.');return;}
   if(isNative&&!keyA){alert('Renseigne ta cle Anthropic.');return;}
   if(!isNative&&!keyOR){alert('Renseigne ta cle OpenRouter.');return;}
   const targets=filesList.length?filesList:[null];
@@ -2030,7 +2061,7 @@ window.tnAnonForFiche=async function(nom,win,getFile,candId){
   for(const r of (lastResults||[])){
     if(r.error||!r.fileObj||!r.data)continue;
     const full=nrm([r.data.prenom,r.data.nom].filter(Boolean).join(' '));
-    const fn=nrm(String(r.filename||'').replace(/\.pdf$/i,'')).split(' ');
+    const fn=nrm(String(r.filename||'').replace(/\.(pdf|docx?)$/i,'')).split(' ');
     if(full===target||(words.length&&words.every(function(w){return fn.indexOf(w)>=0;}))){file=r.fileObj;break;}
   }
   if(!file&&getFile){try{file=await getFile();}catch(e){}}
