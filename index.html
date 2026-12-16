@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TAFINAR v83 — Espace de travail</title>
+<title>TAFINAR v84 — Espace de travail</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -48,6 +48,10 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#eef0f3;height:10
 .nav-news{background:#fff1e0;color:#9a4a00;border-color:#fed7aa}
 .nav-news:hover{background:#ffe4c4}
 .nav-news.active{background:#c2570c;color:#fff;border-color:#c2570c}
+/* Recherche CV — violet (visible seulement pour Mehdi tant que non validé) */
+.nav-rech{background:#ede9fe;color:#5b21b6;border-color:#ddd6fe}
+.nav-rech:hover{background:#e0d7fd}
+.nav-rech.active{background:#5b21b6;color:#fff;border-color:#5b21b6}
 .spacer{flex:1}
 
 /* ── Iframes ── */
@@ -91,12 +95,18 @@ iframe.overlay{position:fixed!important;top:0;left:0;width:100vw!important;heigh
     <i class="ti ti-mail-forward" aria-hidden="true"></i>
     Newsletter
   </button>
+
+  <button class="nav-btn nav-rech" id="btn-rech" onclick="switchTo('rech')" style="display:none">
+    <i class="ti ti-search" aria-hidden="true"></i>
+    Recherche CV
+  </button>
 </div>
 
 <div class="frames">
   <iframe id="frame-rec" class="visible" src="recrutement.html" title="Recrutement TAFINAR"></iframe>
   <iframe id="frame-notion" class="hidden" src="notion.html" title="Notion TAFINAR"></iframe>
   <iframe id="frame-news" class="hidden" src="newsletter.html" title="Newsletter TAFINAR"></iframe>
+  <iframe id="frame-rech" class="hidden" title="Recherche CV TAFINAR"></iframe>
 </div>
 
 <script>
@@ -118,9 +128,27 @@ function switchTo(app) {
   switchToWithData(app, null);
 }
 
+// Onglet « Recherche CV » : réservé à la session Mehdi, page chargée seulement à la première ouverture
+function rechAllowed() {
+  try { var s = JSON.parse(localStorage.getItem('tn_session') || 'null'); return !!s && s.name === 'Mehdi'; } catch(e) { return false; }
+}
+function rechRefresh() {
+  var b = document.getElementById('btn-rech');
+  if (b) b.style.display = rechAllowed() ? '' : 'none';
+  if (!rechAllowed() && current === 'rech') switchTo('rec');
+}
+window.addEventListener('storage', rechRefresh);
+window.addEventListener('focus', rechRefresh);
+setInterval(rechRefresh, 3000);
+
 function switchToWithData(app, payload) {
-  const frames = {rec:'frame-rec', notion:'frame-notion', news:'frame-news'};
-  const btns   = {rec:'btn-rec',   notion:'btn-notion',   news:'btn-news'};
+  if (app === 'rech') {
+    if (!rechAllowed()) return;
+    var fr = document.getElementById('frame-rech');
+    if (!fr.getAttribute('src')) fr.setAttribute('src', 'recherche.html');
+  }
+  const frames = {rec:'frame-rec', notion:'frame-notion', news:'frame-news', rech:'frame-rech'};
+  const btns   = {rec:'btn-rec',   notion:'btn-notion',   news:'btn-news',   rech:'btn-rech'};
   current = app;
   try { sessionStorage.setItem('tafinar_app', app); } catch(e) {}
   Object.keys(frames).forEach(function(k){
@@ -143,8 +171,9 @@ function switchToWithData(app, payload) {
 }
 try {
   var _saved = sessionStorage.getItem('tafinar_app');
-  if (_saved && _saved !== 'rec' && ['notion','news'].indexOf(_saved) >= 0) switchTo(_saved);
+  if (_saved && _saved !== 'rec' && ['notion','news','rech'].indexOf(_saved) >= 0) switchTo(_saved);
 } catch(e) {}
+rechRefresh();
 </script>
 </body>
 </html>
