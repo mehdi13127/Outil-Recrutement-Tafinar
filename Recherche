@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recherche CV TAFINAR v1</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#0d3b6e;--green:#0e7c3a;--red:#a32d2d;--fs:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--fs);font-size:14px;color:#111;background:#eef0f3;min-height:100vh}
+.wrap{max-width:1400px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.top h1{font-size:17px;font-weight:700;color:var(--navy)}
+.top .v{font-size:10px;color:#9ca3af}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.btn{padding:7px 14px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:12px;background:#fff;color:#111;font-family:var(--fs)}
+.btn:hover{background:#f9fafb}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-p{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn-p:hover{background:#0a2f58}
+.btn-g{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-g:hover{background:#0b6330}
+.btn-r{color:var(--red)}
+label.fl{display:block;font-size:11px;color:#6b7280;margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.fi{width:100%;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;background:#fff;color:#111;font-family:var(--fs)}
+.fi:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 2px rgba(13,59,110,.08)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.row5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
+@media(max-width:900px){.row2,.row5{grid-template-columns:1fr 1fr}}
+.hint{font-size:11px;color:#9ca3af;margin-top:3px}
+.chip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;margin:1px 3px 1px 0;white-space:nowrap}
+.chip.ok{background:#dcfce7;color:#166534}
+.chip.ko{background:#f3f4f6;color:#9ca3af;text-decoration:line-through}
+table.rt{width:100%;border-collapse:collapse;font-size:12px}
+table.rt th{text-align:left;padding:8px 10px;border-bottom:1px solid #e5e7eb;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;background:#f9fafb;white-space:nowrap}
+table.rt td{padding:8px 10px;border-bottom:1px solid #f3f4f6;vertical-align:top}
+table.rt tr.r{cursor:pointer}
+table.rt tr.r:hover td{background:#f9fafb}
+.q{font-weight:700;color:var(--navy)}
+.sub{font-size:11px;color:#6b7280}
+.pts{display:inline-block;min-width:34px;text-align:center;font-weight:700;border-radius:8px;padding:2px 6px;background:#e8f0fe;color:var(--navy)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.st{background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:8px 14px;min-width:120px}
+.st b{display:block;font-size:18px;color:var(--navy)}
+.st span{font-size:11px;color:#6b7280}
+.bar{height:8px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin:8px 0 4px}
+.bar>div{height:100%;background:var(--green);width:0;transition:width .3s}
+.log{font-size:11px;color:#6b7280;max-height:150px;overflow:auto;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:6px 10px;margin-top:8px;white-space:pre-wrap}
+.warn{background:#fef9c3;border:1px solid #fde68a;color:#854d0e;border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:10px}
+.toast{position:fixed;bottom:20px;right:20px;background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:500;max-width:340px;transition:opacity .3s}
+.toast.hide{opacity:0;pointer-events:none}
+.toast.warn{background:#854d0e}
+summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--navy)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1><i class="ti ti-search" aria-hidden="true"></i> Recherche CV</h1><span class="v">v1</span>
+    <span style="flex:1"></span>
+    <span id="who" style="font-size:12px;color:#6b7280"></span>
+  </div>
+  <div id="alert"></div>
+
+  <div class="card">
+    <div class="row2">
+      <div>
+        <label class="fl">Obligatoires (le CV doit tout contenir)</label>
+        <textarea class="fi" id="q-must" rows="2" placeholder="ex : CATIA, calcul structure, automobile" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();doSearch();}"></textarea>
+        <div class="hint">Sépare par des virgules. Une expression de plusieurs mots (« calcul structure ») est cherchée telle quelle, début de mot accepté (ingénieur = ingénieurs).</div>
+      </div>
+      <div>
+        <label class="fl">Souhaités (chacun donne un point)</label>
+        <textarea class="fi" id="q-nice" rows="2" placeholder="ex : Abaqus, Nastran, éléments finis, anglais" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();doSearch();}"></textarea>
+        <div class="hint">Le classement se fait au nombre de souhaités trouvés. La recherche porte aussi sur le poste ciblé et la remarque de la fiche.</div>
+      </div>
+    </div>
+    <div class="row5">
+      <div><label class="fl">Sourceur</label><select class="fi" id="f-src"><option value="">Tous</option></select></div>
+      <div><label class="fl">Mobilité contient</label><input class="fi" id="f-mob" placeholder="ex : Lyon"></div>
+      <div><label class="fl">Dispo contient</label><input class="fi" id="f-dis" placeholder="ex : Immédiatement"></div>
+      <div><label class="fl">TJM max (€ HT)</label><input class="fi" id="f-tjm" inputmode="numeric" placeholder="ex : 500"></div>
+      <div><label class="fl">Prétention max (k€)</label><input class="fi" id="f-pre" inputmode="numeric" placeholder="ex : 55"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-p" id="b-search" onclick="doSearch()"><i class="ti ti-search" aria-hidden="true"></i> Rechercher</button>
+      <button class="btn" onclick="resetSearch()">Réinitialiser</button>
+      <span id="res-info" style="font-size:12px;color:#6b7280"></span>
+    </div>
+  </div>
+
+  <div class="card" id="res-card" style="display:none;padding:0;overflow:auto"><div id="res"></div></div>
+
+  <div class="card">
+    <details id="idx-det">
+      <summary>Indexation des CV</summary>
+      <div style="margin-top:12px">
+        <div style="font-size:12px;color:#6b7280;margin-bottom:10px;line-height:1.6">Lit le texte de chaque CV (PDF ou Word) et l'enregistre dans la base pour que la recherche le voie. Le CV original est lu en priorité ; s'il est scanné ou illisible, le CV anonyme est utilisé. Rien n'est modifié dans les fiches ni dans les fichiers. Les CV déjà indexés sont ignorés : tu peux arrêter et relancer.</div>
+        <div class="stats" id="stats"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-g" id="b-idx" onclick="runIndex(false)"><i class="ti ti-database-import" aria-hidden="true"></i> Indexer les CV restants</button>
+          <button class="btn" id="b-retry" onclick="runIndex(true)" title="Relance les CV qui ont donné une erreur (réseau, fichier corrompu)">Réessayer les erreurs</button>
+          <button class="btn btn-r" id="b-stop" onclick="stopIndex()" style="display:none">Arrêter</button>
+          <button class="btn" onclick="loadStats()"><i class="ti ti-refresh" aria-hidden="true"></i> Actualiser</button>
+        </div>
+        <div id="prog" style="display:none">
+          <div class="bar"><div id="prog-bar"></div></div>
+          <div id="prog-lbl" style="font-size:12px;color:#374151"></div>
+        </div>
+        <div class="log" id="idx-log" style="display:none"></div>
+      </div>
+    </details>
+  </div>
+</div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+// ═══ Supabase (même base que Notion TAFINAR) ═══
+const SB_URL='https://lqqgweqsscyfrqosbcah.supabase.co';
+const SB_KEY='sb_publishable_HpXipfY__RmCKOqeGZZMHQ_wJ83l2Yi';
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+
+// ═══ Utils ═══
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function tryJSON(s,d){if(s===null||s===undefined)return d;if(typeof s!=='string')return s;try{const r=JSON.parse(s);return(r===null||r===undefined)?d:r;}catch{return d;}}
+function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+let _tt;
+function toast(m,t){const el=document.getElementById('toast');el.textContent=m;el.className='toast '+(t||'');clearTimeout(_tt);_tt=setTimeout(()=>{el.className='toast hide';},t==='warn'?7000:3000);}
+function terms(s){return String(s||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);}
+function getSession(){try{return JSON.parse(localStorage.getItem('tn_session')||'null');}catch(e){return null;}}
+function getMe(){return (getSession()||{}).name||'';}
+
+// ═══ Recherche ═══
+let lastRes=[];
+async function doSearch(){
+  const must=terms(document.getElementById('q-must').value);
+  const nice=terms(document.getElementById('q-nice').value);
+  if(!must.length&&!nice.length){toast('Indique au moins un mot-clé','warn');return;}
+  const btn=document.getElementById('b-search');btn.disabled=true;
+  const info=document.getElementById('res-info');info.textContent='Recherche…';
+  try{
+    const {data,error}=await sb.rpc('tn_rechercher',{must:must,nice:nice,lim:400});
+    if(error)throw error;
+    const hits=data||[];
+    // fiches des profils trouvés
+    const ids=hits.map(h=>h.local_id);const fiches={};
+    for(let i=0;i<ids.length;i+=80){
+      const {data:rows,error:e2}=await sb.from('candidats')
+        .select('local_id,nom,trigramme,poste_titre,dispo,mobilite,pretention,tjm,propose_ht,freelance,remarque,sourcer,statut,cv_original_url,cv_anonyme_url')
+        .in('local_id',ids.slice(i,i+80));
+      if(e2)throw e2;
+      (rows||[]).forEach(r=>fiches[r.local_id]=r);
+    }
+    let list=hits.map(h=>({h:h,c:fiches[h.local_id]})).filter(x=>x.c);
+    list=applyFilters(list);
+    lastRes={list:list,must:must,nice:nice};
+    renderRes();
+  }catch(e){
+    console.error(e);
+    const miss=/tn_rechercher|function|schema/i.test(String(e&&e.message));
+    toast(miss?"Fonctions de recherche absentes : lance le SQL v85 dans Supabase":'Recherche impossible ('+(e&&e.message?e.message:'erreur')+')','warn');
+    info.textContent='';
+  }finally{btn.disabled=false;}
+}
+function parseNum(s){const m=String(s||'').replace(/\s/g,'').replace(',','.').match(/\d+(?:\.\d+)?/);return m?parseFloat(m[0]):NaN;}
+function parsePret(t){ // « 45k », « 45 000 », « 45 » -> euros annuels
+  t=String(t||'').toLowerCase().replace(/\s/g,'').replace(',','.');
+  const m=t.match(/(\d+(?:\.\d+)?)(k)?/);if(!m)return NaN;
+  let v=parseFloat(m[1]);if(m[2]||v<1000)v*=1000;return v>=10000&&v<=400000?v:NaN;
+}
+function applyFilters(list){
+  const src=document.getElementById('f-src').value;
+  const mob=norm(document.getElementById('f-mob').value.trim());
+  const dis=norm(document.getElementById('f-dis').value.trim());
+  const tjm=parseNum(document.getElementById('f-tjm').value);
+  const pre=parseNum(document.getElementById('f-pre').value)*1000;
+  return list.filter(x=>{
+    const c=x.c;
+    if(src&&c.sourcer!==src)return false;
+    if(mob&&!norm([].concat(tryJSON(c.mobilite,[])).join(' ')).includes(mob))return false;
+    if(dis&&!norm(c.dispo).includes(dis))return false;
+    if(isFinite(tjm)){const v=parseNum(c.tjm);if(isFinite(v)&&v>tjm)return false;}
+    if(isFinite(pre)){const v=parsePret(c.pretention);if(isFinite(v)&&v>pre)return false;}
+    return true;
+  });
+}
+function renderRes(){
+  const card=document.getElementById('res-card'),box=document.getElementById('res'),info=document.getElementById('res-info');
+  const {list,nice}=lastRes;
+  card.style.display='block';
+  info.textContent=list.length+' profil(s)';
+  if(!list.length){box.innerHTML='<div style="padding:30px;text-align:center;color:#9ca3af;font-size:13px">Aucun profil ne correspond. Essaie moins de mots obligatoires, ou vérifie que les CV sont indexés (section « Indexation des CV » ci-dessous).</div>';return;}
+  const niceN=nice.length;
+  box.innerHTML='<table class="rt"><thead><tr><th>Points</th><th>Profil</th><th>Poste ciblé</th><th>Mots trouvés</th><th>Dispo</th><th>Mobilité</th><th>TJM / Prétention</th><th>Sourceur</th><th>CV</th></tr></thead><tbody>'+
+  list.map((x,i)=>{
+    const c=x.c,h=x.h;const trouves=h.trouves||[];
+    const mob=[].concat(tryJSON(c.mobilite,[])).join(', ');
+    const chips=trouves.map(t=>'<span class="chip ok">'+esc(t)+'</span>').join('')+
+      nice.filter(n=>!trouves.includes(n)).map(t=>'<span class="chip ko">'+esc(t)+'</span>').join('');
+    const money=[c.tjm?('TJM '+esc(c.tjm)):'',c.pretention?esc(c.pretention):'',c.propose_ht?('Proposé '+esc(c.propose_ht)+' € HT'):''].filter(Boolean).join('<br>');
+    return '<tr class="r" onclick="openFiche(\''+esc(c.local_id)+'\')" title="Ouvrir la fiche">'+
+      '<td><span class="pts">'+h.nb_nice+(niceN?'/'+niceN:'')+'</span></td>'+
+      '<td><div class="q">'+esc(c.trigramme||'—')+'</div><div class="sub">'+esc(c.nom)+'</div></td>'+
+      '<td style="max-width:260px">'+esc(c.poste_titre||'—')+(c.remarque?'<div class="sub">'+esc(c.remarque)+'</div>':'')+'</td>'+
+      '<td style="max-width:300px">'+chips+'</td>'+
+      '<td>'+esc(c.dispo||'—')+'</td><td style="max-width:160px">'+esc(mob||'—')+'</td>'+
+      '<td style="white-space:nowrap">'+(money||'—')+'</td>'+
+      '<td>'+esc(c.sourcer||'')+'</td>'+
+      '<td style="white-space:nowrap">'+(c.cv_original_url?'<a href="'+esc(c.cv_original_url)+'" target="_blank" onclick="event.stopPropagation()" title="CV original">Orig.</a> ':'')+(c.cv_anonyme_url?'<a href="'+esc(c.cv_anonyme_url)+'" target="_blank" onclick="event.stopPropagation()" title="CV anonyme">Anon.</a>':'')+'</td></tr>';
+  }).join('')+'</tbody></table>';
+}
+function resetSearch(){
+  ['q-must','q-nice','f-mob','f-dis','f-tjm','f-pre'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('f-src').value='';
+  document.getElementById('res-card').style.display='none';document.getElementById('res-info').textContent='';
+}
+function openFiche(id){
+  try{window.parent.openFicheOverlay(id);}
+  catch(e){toast('Ouvre la fiche depuis Notion TAFINAR (page principale requise)','warn');}
+}
+
+// ═══ Lecture des CV (PDF : pdf.js, Word : mammoth) — chargés à la demande ═══
+const PDFJS_V='3.11.174';
+let _pdfP=null,_mamP=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Bibliothèque indisponible : '+src));document.head.appendChild(s);});}
+function loadPdfJs(){
+  if(window.pdfjsLib&&window.pdfjsLib._ready)return Promise.resolve(window.pdfjsLib);
+  if(_pdfP)return _pdfP;
+  _pdfP=loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@'+PDFJS_V+'/build/pdf.min.js').then(()=>{
+    // le worker est chargé depuis le CDN via un petit blob (évite le blocage « autre origine »)
+    const w=URL.createObjectURL(new Blob(["importScripts('https://cdn.jsdelivr.net/npm/pdfjs-dist@"+PDFJS_V+"/build/pdf.worker.min.js');"],{type:'text/javascript'}));
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc=w;window.pdfjsLib._ready=true;return window.pdfjsLib;
+  }).catch(e=>{_pdfP=null;throw e;});
+  return _pdfP;
+}
+function loadMammoth(){
+  if(window.mammoth)return Promise.resolve(window.mammoth);
+  if(_mamP)return _mamP;
+  _mamP=loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js').then(()=>window.mammoth).catch(e=>{_mamP=null;throw e;});
+  return _mamP;
+}
+async function fetchBuf(url){
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),60000);
+  try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.arrayBuffer();}
+  finally{clearTimeout(t);}
+}
+const MAX_CAR=80000,MIN_CAR=200,MAX_PAGES=15;
+async function extractFromUrl(url){
+  const buf=await fetchBuf(url);
+  const h=new Uint8Array(buf.slice(0,5));
+  const head=String.fromCharCode.apply(null,h);
+  if(head.startsWith('%PDF')){
+    const lib=await loadPdfJs();
+    const pdf=await lib.getDocument({data:new Uint8Array(buf)}).promise;
+    const out=[];
+    try{
+      for(let p=1;p<=Math.min(pdf.numPages,MAX_PAGES);p++){
+        const pg=await pdf.getPage(p);const tc=await pg.getTextContent();
+        let line='';tc.items.forEach(it=>{line+=it.str+(it.hasEOL?'\n':' ');});
+        out.push(line);
+      }
+    }finally{try{await pdf.destroy();}catch(e){}}
+    return clean(out.join('\n'));
+  }
+  if(h[0]===0x50&&h[1]===0x4B){ // zip = .docx
+    const m=await loadMammoth();
+    const r=await m.extractRawText({arrayBuffer:buf});
+    return clean(r.value||'');
+  }
+  if(h[0]===0xD0&&h[1]===0xCF)throw new Error('ancien format .doc (non lisible)');
+  throw new Error('format de fichier non reconnu');
+}
+function clean(t){return String(t||'').replace(/\u0000/g,'').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim().slice(0,MAX_CAR);}
+
+// ═══ Indexation ═══
+let idxRunning=false,idxStop=false;
+function idxLog(m){const el=document.getElementById('idx-log');el.style.display='block';el.textContent+=m+'\n';el.scrollTop=el.scrollHeight;}
+async function loadStats(){
+  const box=document.getElementById('stats');
+  try{
+    const cnt=async q=>{const {count,error}=await q;if(error)throw error;return count||0;};
+    const [actifs,ok,vide,erreur]=await Promise.all([
+      cnt(sb.from('candidats').select('local_id',{count:'exact',head:true}).is('deleted_at',null)),
+      cnt(sb.from('cv_textes').select('cand_id',{count:'exact',head:true}).eq('etat','ok')),
+      cnt(sb.from('cv_textes').select('cand_id',{count:'exact',head:true}).eq('etat','vide')),
+      cnt(sb.from('cv_textes').select('cand_id',{count:'exact',head:true}).eq('etat','erreur'))
+    ]);
+    const {data:rest,error}=await sb.rpc('tn_nb_a_indexer',{retry:false,avant:new Date().toISOString()});
+    if(error)throw error;
+    box.innerHTML=[['Profils en base',actifs],['CV indexés',ok],['À indexer',rest||0],['CV vides (scannés ?)',vide],['Erreurs',erreur]].map(a=>'<div class="st"><b>'+a[1]+'</b><span>'+a[0]+'</span></div>').join('');
+    window._pending=rest||0;
+    const al=document.getElementById('alert');
+    al.innerHTML=(rest>0)?'<div class="warn">'+rest+' CV ne sont pas encore indexés : la recherche ne les voit pas (seulement leur poste ciblé et leur remarque). Ouvre « Indexation des CV » ci-dessous.</div>':'';
+  }catch(e){
+    console.error(e);
+    const miss=/cv_textes|tn_nb_a_indexer|schema|function/i.test(String(e&&e.message));
+    box.innerHTML='<div class="warn" style="margin:0">'+(miss?'Le SQL v85 n\'a pas encore été lancé dans Supabase (SQL Editor → coller tafinar_TOUT_EN_UN.sql → Run).':'Statistiques indisponibles : '+esc(e&&e.message?e.message:'erreur'))+'</div>';
+  }
+}
+async function indexOne(row){
+  const sig=(row.cv_original_url||'')+'|'+(row.cv_anonyme_url||'');
+  const tries=[['original',row.cv_original_url],['anonyme',row.cv_anonyme_url]];
+  let res=null,hadExc=false;const notes=[];
+  for(const [src,url] of tries){
+    if(!url)continue;
+    try{
+      const t=await extractFromUrl(url);
+      if(t.length>=MIN_CAR){res={texte:t,src:src};break;}
+      notes.push(src+' : très peu de texte (scanné ?)');
+    }catch(e){hadExc=true;notes.push(src+' : '+(e&&e.message?e.message:'erreur'));}
+  }
+  const rec={cand_id:row.local_id,sig:sig,indexed_at:new Date().toISOString()};
+  if(res){Object.assign(rec,{texte:res.texte,src:res.src,etat:'ok',note:notes.join(' | ')||null,nb_car:res.texte.length});}
+  else{Object.assign(rec,{texte:null,src:null,etat:hadExc?'erreur':'vide',note:notes.join(' | ')||null,nb_car:0});}
+  const {error}=await sb.from('cv_textes').upsert(rec,{onConflict:'cand_id'});
+  if(error)throw error; // erreur d'écriture : on arrête tout (sinon boucle infinie)
+  return rec;
+}
+async function runIndex(retry){
+  if(idxRunning)return;
+  if(!window._pending&&!retry){await loadStats();}
+  const start=new Date().toISOString();
+  const {data:n0,error:e0}=await sb.rpc('tn_nb_a_indexer',{retry:!!retry,avant:start});
+  if(e0){toast('SQL v85 manquant ou base injoignable : '+e0.message,'warn');return;}
+  const total=n0||0;
+  if(!total){toast(retry?'Aucune erreur à réessayer':'Tous les CV sont déjà indexés','ok');return;}
+  if(total>150&&!confirm('Indexer '+total+' CV ?\nLaisse cet onglet ouvert pendant le traitement (tu peux changer d\'onglet dans l\'outil). Tu peux arrêter et reprendre à tout moment.'))return;
+  idxRunning=true;idxStop=false;
+  document.getElementById('b-idx').disabled=true;document.getElementById('b-retry').disabled=true;document.getElementById('b-stop').style.display='inline-block';
+  document.getElementById('prog').style.display='block';
+  const logEl=document.getElementById('idx-log');logEl.textContent='';logEl.style.display='none';
+  const bar=document.getElementById('prog-bar'),lbl=document.getElementById('prog-lbl');
+  let done=0,ok=0,vide=0,err=0;const t0=Date.now();
+  const upd=()=>{bar.style.width=Math.round(done*100/total)+'%';
+    const el=(Date.now()-t0)/1000,eta=done?Math.round(el/done*(total-done)/60):null;
+    lbl.textContent=done+' / '+total+' — '+ok+' lus, '+vide+' vides, '+err+' erreurs'+(eta!==null&&done<total?' — reste ~'+eta+' min':'');};
+  const onUnload=e=>{e.preventDefault();e.returnValue='';};
+  window.addEventListener('beforeunload',onUnload);
+  try{
+    upd();
+    while(!idxStop){
+      const {data:rows,error}=await sb.rpc('tn_a_indexer',{lim:45,retry:!!retry,avant:start});
+      if(error)throw error;
+      if(!rows||!rows.length)break;
+      let k=0;
+      const worker=async()=>{
+        while(!idxStop){
+          const i=k++;if(i>=rows.length)return;
+          const row=rows[i];
+          const rec=await indexOne(row);
+          done++;
+          if(rec.etat==='ok')ok++;else if(rec.etat==='vide'){vide++;idxLog('VIDE   '+row.local_id+' — '+rec.note);}else{err++;idxLog('ERREUR '+row.local_id+' — '+rec.note);}
+          upd();
+        }
+      };
+      await Promise.all([worker(),worker(),worker()]);
+    }
+    lbl.textContent=(idxStop?'Arrêté — ':'Terminé — ')+done+' CV traités : '+ok+' lus, '+vide+' vides, '+err+' erreurs';
+    toast(idxStop?'Indexation arrêtée':'Indexation terminée','ok');
+  }catch(e){
+    console.error(e);lbl.textContent='Interrompu : '+(e&&e.message?e.message:'erreur')+' — relance, ce qui est fait est conservé.';
+    toast('Indexation interrompue','warn');
+  }finally{
+    window.removeEventListener('beforeunload',onUnload);
+    idxRunning=false;document.getElementById('b-idx').disabled=false;document.getElementById('b-retry').disabled=false;document.getElementById('b-stop').style.display='none';
+    loadStats();
+  }
+}
+function stopIndex(){idxStop=true;document.getElementById('prog-lbl').textContent+=' — arrêt en cours…';}
+
+// ═══ Init ═══
+async function init(){
+  const me=getMe();
+  document.getElementById('who').textContent=me?('Connecté : '+me):'';
+  if(!me){document.getElementById('alert').innerHTML='<div class="warn">Connecte-toi d\'abord dans Notion TAFINAR (page principale), puis reviens ici.</div>';}
+  try{
+    const {data}=await sb.from('kanban_config').select('sourcer').order('position',{ascending:true});
+    const sel=document.getElementById('f-src');
+    (data||[]).forEach(r=>{const o=document.createElement('option');o.value=r.sourcer;o.textContent=r.sourcer;sel.appendChild(o);});
+  }catch(e){}
+  loadStats();
+}
+init();
+</script>
+</body>
+</html>
